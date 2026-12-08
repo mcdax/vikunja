@@ -136,7 +136,8 @@ function namesFromIntl(
 		// "Sept." is written without the dot as well
 		return [...new Set(names.flatMap(name => [name, name.replace(/\.$/, '')]))]
 			.map(name => name.toLowerCase())
-			.filter(name => name !== '')
+			// cs, fi, ja, zh and others give a plain number for short months: "2 apples" is no february
+			.filter(name => /\p{L}/u.test(name))
 	})
 }
 

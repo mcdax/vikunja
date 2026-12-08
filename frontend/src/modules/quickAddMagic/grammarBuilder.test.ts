@@ -111,6 +111,17 @@ describe('Quick add magic grammar for other languages', () => {
 			expect(grammarFromIntl('de-DE').weekdays[1]).not.toContain('mo')
 		})
 
+		it('leaves out names that are only a number', () => {
+			['cs-CZ', 'fi-FI', 'ja-JP', 'zh-CN', 'pt-PT', 'lt-LT', 'bg-BG'].forEach(locale => {
+				const {months, weekdays} = grammarFromIntl(locale)
+				expect([...months, ...weekdays].flat().filter(name => !/\p{L}/u.test(name))).toEqual([])
+			})
+
+			const czech = buildQuickAddGrammar('cs-CZ', () => undefined)
+			expect(parse('Buy 2 apples 17th', czech)).toEqual(parse('Buy 2 apples 17th'))
+			expectNothing('Buy 3 20kg bags', czech)
+		})
+
 		it('uses the gregorian calendar', () => {
 			expect(grammarFromIntl('fa-IR').months[0]).not.toContain('فروردین')
 		})
