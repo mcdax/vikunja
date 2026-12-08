@@ -1,7 +1,8 @@
 import {calculateDayInterval} from '@/helpers/time/calculateDayInterval'
 import {getDateWithTime, getUserDefaultTimeParts} from '@/helpers/time/getDateWithTime'
 import {replaceAll} from '@/helpers/replaceAll'
-import {numberWordsRegexGroup, parseAmount} from './numberWords'
+import type {QuickAddGrammar, QuickAddKeyword} from './grammar'
+import {compileGrammar, parseAmount, templateGroup, type CompiledQuickAddGrammar} from './grammarCompiler'
 
 export interface dateParseResult {
 	newText: string,
@@ -13,8 +14,6 @@ interface dateFoundResult {
 	date: Date | null,
 }
 
-const monthsRegexGroup = '(january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)'
-
 /**
  * Matches a date regex against text, rejecting matches that appear in the middle
  * of text with non-date content on both sides. This prevents false positives like
@@ -23,7 +22,7 @@ const monthsRegexGroup = '(january|february|march|april|june|july|august|septemb
  * Matches at the start or end of text are always accepted. Middle matches are
  * only accepted when followed by a time expression (at/@ prefix).
  */
-function matchDateAtBoundary(text: string, pattern: string): RegExpExecArray | null {
+function matchDateAtBoundary(text: string, pattern: string, grammar: CompiledQuickAddGrammar): RegExpExecArray | null {
 	const regex = new RegExp(`(^| )${pattern}($| )`, 'gi')
 	let result: RegExpExecArray | null
 	while ((result = regex.exec(text)) !== null) {
@@ -40,77 +39,76 @@ function matchDateAtBoundary(text: string, pattern: string): RegExpExecArray | n
 
 		// Allow middle-of-text matches when followed by a time expression
 		const afterMatch = text.substring(matchEnd)
-		if (/^(at |@ )/i.test(afterMatch)) return result
+		if (new RegExp(`^${grammar.timeLeadIns}`, 'i').test(afterMatch)) return result
 	}
 
 	return null
 }
 
-function matchesDateExpr(text: string, dateExpr: string): boolean {
-	return text.match(new RegExp('(^| )' + dateExpr, 'gi')) !== null
+/**
+ * Returns the first keyword in the text (in the order of KEYWORDS) and the form that matched.
+ */
+function findKeyword(text: string, grammar: CompiledQuickAddGrammar): {keyword: QuickAddKeyword, foundText: string} | null {
+	for (const {keyword, forms} of grammar.keywords) {
+		// The expression must end the word: "next weekend", "todays" or "next months"
+		// would otherwise match and leave "end" or "s" behind in the title.
+		const result = new RegExp(`(^| )(${forms})(?![a-z0-9_])`, 'i').exec(text)
+		if (result !== null) {
+			return {keyword, foundText: result[2]}
+		}
+	}
+	return null
 }
 
-export const parseDate = (text: string, now: Date = new Date()): dateParseResult => {
-	if (matchesDateExpr(text, 'today')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('today')), 'today')
+function getDateFromKeyword(keyword: QuickAddKeyword): Date {
+	switch (keyword) {
+		case 'tonight': {
+			const taskDate = getDateFromInterval(calculateDayInterval('today'))
+			taskDate.setHours(21)
+			return taskDate
+		}
+		case 'nextMonth': {
+			const date: Date = new Date()
+			date.setDate(1)
+			date.setMonth(date.getMonth() + 1)
+			return getDateWithTime(date)
+		}
+		case 'endOfMonth': {
+			const curDate: Date = new Date()
+			return getDateWithTime(new Date(curDate.getFullYear(), curDate.getMonth() + 1, 0))
+		}
+		default:
+			return getDateFromInterval(calculateDayInterval(keyword))
 	}
-	if (matchesDateExpr(text, 'tonight')) {
-		const taskDate = getDateFromInterval(calculateDayInterval('today'))
-		taskDate.setHours(21)
-		return addTimeToDate(text, taskDate, 'tonight')
-	}
-	if (matchesDateExpr(text, 'tomorrow')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('tomorrow')), 'tomorrow')
-	}
-	if (matchesDateExpr(text, 'next monday')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('nextMonday')), 'next monday')
-	}
-	if (matchesDateExpr(text, 'this weekend')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('thisWeekend')), 'this weekend')
-	}
-	if (matchesDateExpr(text, 'later this week')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('laterThisWeek')), 'later this week')
-	}
-	if (matchesDateExpr(text, 'later next week')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('laterNextWeek')), 'later next week')
-	}
-	if (matchesDateExpr(text, 'next week')) {
-		return addTimeToDate(text, getDateFromInterval(calculateDayInterval('nextWeek')), 'next week')
-	}
-	if (matchesDateExpr(text, 'next month')) {
-		const date: Date = new Date()
-		date.setDate(1)
-		date.setMonth(date.getMonth() + 1)
+}
 
-		return addTimeToDate(text, getDateWithTime(date), 'next month')
-	}
-	if (matchesDateExpr(text, 'end of month')) {
-		const curDate: Date = new Date()
-		const date: Date = new Date(curDate.getFullYear(), curDate.getMonth() + 1, 0)
-
-		return addTimeToDate(text, getDateWithTime(date), 'end of month')
+export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickAddGrammar): dateParseResult => {
+	const compiled = compileGrammar(grammar)
+	const keyword = findKeyword(text, compiled)
+	if (keyword !== null) {
+		return addTimeToDate(text, getDateFromKeyword(keyword.keyword), keyword.foundText, compiled)
 	}
 
-	let parsed = getDateFromWeekday(text, now)
+	let parsed = getDateFromWeekday(text, now, compiled)
 	if (parsed.date !== null) {
-		return addTimeToDate(text, parsed.date, parsed.foundText, true)
+		return addTimeToDate(text, parsed.date, parsed.foundText, compiled, true)
 	}
 
-	parsed = getDayFromText(text, now)
+	parsed = getDayFromText(text, now, compiled)
 	if (parsed.date !== null) {
-		const month = getMonthFromText(text, parsed.date)
-		return addTimeToDate(month.newText, month.date, parsed.foundText, true)
+		const month = getMonthFromText(text, parsed.date, compiled)
+		return addTimeToDate(month.newText, month.date, parsed.foundText, compiled, true)
 	}
 
-	parsed = getDateFromTextIn(text, now)
+	parsed = getDateFromTextIn(text, now, grammar)
 	if (parsed.date !== null) {
-		return addTimeToDate(text, parsed.date, parsed.foundText)
+		return addTimeToDate(text, parsed.date, parsed.foundText, compiled)
 	}
 
-	parsed = getDateFromText(text, now)
+	parsed = getDateFromText(text, now, grammar)
 
 	if (parsed.date === null) {
-		const time = addTimeToDate(text, new Date(now), parsed.foundText)
+		const time = addTimeToDate(text, new Date(now), parsed.foundText, compiled)
 
 		if (time.date !== null && +now !== +time.date) {
 			return time
@@ -122,10 +120,16 @@ export const parseDate = (text: string, now: Date = new Date()): dateParseResult
 		}
 	}
 
-	return addTimeToDate(text, parsed.date, parsed.foundText, true)
+	return addTimeToDate(text, parsed.date, parsed.foundText, compiled, true)
 }
 
-const addTimeToDate = (text: string, date: Date, previousMatch: string | null, useDefaultTime = false): dateParseResult => {
+const addTimeToDate = (
+	text: string,
+	date: Date,
+	previousMatch: string | null,
+	grammar: CompiledQuickAddGrammar,
+	useDefaultTime = false,
+): dateParseResult => {
 	previousMatch = previousMatch?.trim() || ''
 	text = replaceAll(text, previousMatch, '')
 	if (previousMatch === null) {
@@ -135,20 +139,19 @@ const addTimeToDate = (text: string, date: Date, previousMatch: string | null, u
 		}
 	}
 
-	const timeRegex = ' (at|@) ([0-9][0-9]?(:[0-9][0-9])?( ?(a|p)m)?)'
-	const matcher = new RegExp(timeRegex, 'ig')
-	const results = matcher.exec(text)
+	const results = grammar.timeTemplates === null ? null : new RegExp(` ${grammar.timeTemplates}`, 'i').exec(text)
 
 	if (results !== null) {
-		const time = results[2]
+		const time = templateGroup(results.groups, 'time')!
+		const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
 		const parts = time.split(':')
 		let hours = parseInt(parts[0])
 		let minutes = 0
-		if (time.toLowerCase().endsWith('pm')) {
+		if (ampm !== undefined && grammar.grammar.pm.includes(ampm)) {
 			if (hours !== 12) {
 				hours += 12
 			}
-		} else if (time.toLowerCase().endsWith('am') && hours === 12) {
+		} else if (ampm !== undefined && grammar.grammar.am.includes(ampm) && hours === 12) {
 			hours = 0
 		}
 		if (parts.length > 1) {
@@ -174,7 +177,8 @@ const addTimeToDate = (text: string, date: Date, previousMatch: string | null, u
 	}
 }
 
-export const getDateFromText = (text: string, now: Date = new Date()) => {
+export const getDateFromText = (text: string, now: Date = new Date(), grammar?: QuickAddGrammar) => {
+	const compiled = compileGrammar(grammar)
 	const datePatterns: string[] = [
 		'(?<found>(?<month>[0-9][0-9]?)\\/(?<day>[0-9][0-9]?)(\\/(?<year>[0-9][0-9]([0-9][0-9])?))?)',
 		'(?<found>(?<year>[0-9][0-9][0-9][0-9]?)\\/(?<month>[0-9][0-9]?)\\/(?<day>[0-9][0-9]))',
@@ -189,7 +193,7 @@ export const getDateFromText = (text: string, now: Date = new Date()) => {
 
 	// 1. Try parsing the text as a "usual" date, like 2021-06-24 or "06/24/2021" or "27/01" or "01/27"
 	for (const datePattern of datePatterns) {
-		results = matchDateAtBoundary(text, datePattern)
+		results = matchDateAtBoundary(text, datePattern, compiled)
 		if (results !== null) {
 			const {day, month, year, found} = {...results.groups}
 			let tmp_year = year
@@ -210,23 +214,30 @@ export const getDateFromText = (text: string, now: Date = new Date()) => {
 		}
 	}
 
+	let date: Date | null = result === null ? null : new Date(result)
+
 	// 2. Try parsing the date as something like "jan 21" or "21 jan"
 	if (result === null) {
-		const monthRegex = new RegExp(`(^| )(${monthsRegexGroup} [0-9][0-9]?|[0-9][0-9]? ${monthsRegexGroup})`, 'ig')
+		const {months} = compiled
+		const monthRegex = new RegExp(`(^| )((?<month1>${months}) (?<day1>[0-9][0-9]?)|(?<day2>[0-9][0-9]?) (?<month2>${months}))`, 'i')
 		results = monthRegex.exec(text)
-		result = results === null ? null : `${results[0]} ${now.getFullYear()}`.trim()
 		foundText = results === null ? '' : results[0].trim()
 		containsYear = false
+		if (results !== null) {
+			const month = compiled.monthIndex.get(templateGroup(results.groups, 'month')!.toLowerCase())!
+			const day = parseInt(templateGroup(results.groups, 'day')!)
+			// Same range the browsers' date parser accepted for "jan 0 2021" or "jan 32 2021"
+			date = day >= 1 && day <= 31 ? new Date(now.getFullYear(), month, day) : new Date(NaN)
+		}
 	}
 
-	if (result === null) {
+	if (date === null) {
 		return {
 			foundText,
 			date: null,
 		}
 	}
 
-	const date = new Date(result)
 	if (isNaN(date.getTime())) {
 		return {
 			foundText,
@@ -244,9 +255,11 @@ export const getDateFromText = (text: string, now: Date = new Date()) => {
 	}
 }
 
-export const getDateFromTextIn = (text: string, now: Date = new Date()) => {
-	const regex = new RegExp(`(?:^| )(?<found>in (?<amount>[0-9]+|an?|${numberWordsRegexGroup}) (?<unit>minutes?|hours?|days?|weeks?|months?|years?))(?=$| )`, 'i')
-	const results = regex.exec(text)
+export const getDateFromTextIn = (text: string, now: Date = new Date(), grammar?: QuickAddGrammar) => {
+	const compiled = compileGrammar(grammar)
+	const results = compiled.inTemplates === null
+		? null
+		: new RegExp(`(?:^| )(?<found>${compiled.inTemplates})(?=$| )`, 'i').exec(text)
 	if (results === null) {
 		return {
 			foundText: '',
@@ -254,10 +267,14 @@ export const getDateFromTextIn = (text: string, now: Date = new Date()) => {
 		}
 	}
 
-	const {found, amount: amountText, unit} = results.groups!
-	const amount = /^an?$/i.test(amountText) ? 1 : parseAmount(amountText)
+	const found = results.groups!.found
+	const amountText = templateGroup(results.groups, 'amount')!
+	const unit = templateGroup(results.groups, 'unit')!
+	const amount = compiled.grammar.indefiniteArticles.includes(amountText.toLowerCase())
+		? 1
+		: parseAmount(amountText, compiled)
 	const date = new Date(now)
-	switch (unit.toLowerCase().replace(/s$/, '')) {
+	switch (compiled.unitIndex.get(unit.toLowerCase())) {
 		case 'minute':
 			date.setMinutes(date.getMinutes() + amount)
 			break
@@ -284,10 +301,12 @@ export const getDateFromTextIn = (text: string, now: Date = new Date()) => {
 	}
 }
 
-const getDateFromWeekday = (text: string, date: Date = new Date()): dateFoundResult => {
-	const matcher = /(^| )(next )?(monday|mon|tuesday|tue|wednesday|wed|thursday|thu|friday|fri|saturday|sat|sunday|sun)($| )/g
-	const results: string[] | null = matcher.exec(text.toLowerCase()) // The i modifier does not seem to work.
-	if (results === null) {
+const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddGrammar): dateFoundResult => {
+	const results = grammar.weekdayTemplates === null
+		? null
+		: new RegExp(`(^| )${grammar.weekdayTemplates}($| )`).exec(text.toLowerCase())
+	const day = grammar.weekdayIndex.get(templateGroup(results?.groups, 'weekday') ?? '')
+	if (results === null || day === undefined) {
 		return {
 			foundText: null,
 			date: null,
@@ -295,43 +314,6 @@ const getDateFromWeekday = (text: string, date: Date = new Date()): dateFoundRes
 	}
 
 	const currentDay: number = date.getDay()
-	let day: number
-
-	switch (results[3]) {
-		case 'mon':
-		case 'monday':
-			day = 1
-			break
-		case 'tue':
-		case 'tuesday':
-			day = 2
-			break
-		case 'wed':
-		case 'wednesday':
-			day = 3
-			break
-		case 'thu':
-		case 'thursday':
-			day = 4
-			break
-		case 'fri':
-		case 'friday':
-			day = 5
-			break
-		case 'sat':
-		case 'saturday':
-			day = 6
-			break
-		case 'sun':
-		case 'sunday':
-			day = 0
-			break
-		default:
-			return {
-				foundText: null,
-				date: null,
-			}
-	}
 
 	const distance: number = (day + 7 - currentDay) % 7
 	date.setDate(date.getDate() + distance)
@@ -349,10 +331,10 @@ const getDateFromWeekday = (text: string, date: Date = new Date()): dateFoundRes
 	}
 }
 
-const getDayFromText = (text: string, now: Date = new Date()) => {
+const getDayFromText = (text: string, now: Date, grammar: CompiledQuickAddGrammar) => {
 	// Only match ordinals when followed by end-of-string, time expressions, or month names
 	// This prevents matching "2nd Floor" or "13th floor" as dates
-	const matcher = new RegExp('(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(st|nd|rd|th|\\.)(?=$| at | @ | ' + monthsRegexGroup + ')', 'ig')
+	const matcher = new RegExp(`(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(${grammar.ordinalSuffixes}|\\.)(?=$| ${grammar.timeLeadIns}| ${grammar.months})`, 'i')
 	const results = matcher.exec(text)
 	if (results === null) {
 		return {
@@ -383,8 +365,8 @@ const getDayFromText = (text: string, now: Date = new Date()) => {
 	}
 }
 
-const getMonthFromText = (text: string, date: Date) => {
-	const matcher = new RegExp('\\b' + monthsRegexGroup + '\\b', 'ig')
+const getMonthFromText = (text: string, date: Date, grammar: CompiledQuickAddGrammar) => {
+	const matcher = new RegExp(`\\b${grammar.months}\\b`, 'i')
 	const results = matcher.exec(text)
 
 	if (results === null) {
@@ -394,8 +376,7 @@ const getMonthFromText = (text: string, date: Date) => {
 		}
 	}
 
-	const fullDate = new Date(`${results[0]} 1 ${(new Date()).getFullYear()}`)
-	date.setMonth(fullDate.getMonth())
+	date.setMonth(grammar.monthIndex.get(results[0].toLowerCase())!)
 	return {
 		newText: replaceAll(text, results[0], ''),
 		date,
