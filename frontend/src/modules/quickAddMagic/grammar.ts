@@ -63,7 +63,7 @@ export interface QuickAddGrammar {
 		in: string[]
 		// {weekday}
 		weekday: string[]
-		// {time} or {timeWithMinutes}
+		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm)
 		time: string[]
 		// {unit}, optionally {amount}
 		every: string[]

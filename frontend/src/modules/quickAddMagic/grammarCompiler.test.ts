@@ -81,6 +81,17 @@ describe('compileGrammar', () => {
 		expect(compileGrammar(ENGLISH_GRAMMAR)).toBe(compileGrammar())
 	})
 
+	it('reads am and pm after {time} only', () => {
+		const compiled = compileGrammar({
+			...ENGLISH_GRAMMAR,
+			templates: {...ENGLISH_GRAMMAR.templates, time: ['at {time}', 'um {timeWithMinutes}']},
+		})
+		const time = new RegExp(compiled.timeTemplates!, 'iu')
+
+		expect(time.exec('at 12:30 am')![0]).toBe('at 12:30 am')
+		expect(time.exec('um 12:30 am')![0]).toBe('um 12:30')
+	})
+
 	it('maps every form back to its meaning', () => {
 		const compiled = compileGrammar()
 		expect(compiled.monthIndex.get('may')).toBe(4)

@@ -137,8 +137,9 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 	const ampmSuffix = `(?: ?(?<ampm_>${ampm}))?`
 	const timePlaceholders = {
 		time: `${HOURS}(?:${MINUTES})?${ampmSuffix}`,
-		// For phrases like German "um 9:30" where "um 9" would be too ambiguous
-		timeWithMinutes: `${HOURS}${MINUTES}${ampmSuffix}`,
+		// For phrases like German "um 9:30" where "um 9" would be too ambiguous. Without am/pm,
+		// the "am" in "um 12:30 am Bahnhof" is a German preposition.
+		timeWithMinutes: `${HOURS}${MINUTES}`,
 	}
 	const timeRequired = [['time', 'timeWithMinutes']]
 	// A word before the time ("at 5") is enough, a time without one ("17 Uhr") has to match as a whole

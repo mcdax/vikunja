@@ -176,6 +176,9 @@ describe('Quick add magic grammar for other languages', () => {
 			['Bericht 3 Mai', [2027, 5, 3], 'Bericht'],
 			['Bericht 3 März um 10 Uhr', [2027, 3, 3, 10, 0], 'Bericht'],
 			['Bericht 24.12.2026 um 18 Uhr', [2026, 12, 24, 18, 0], 'Bericht'],
+			// "am" is a preposition here, not the English a.m.
+			['Treffen um 12:30 am Bahnhof', [2026, 8, 4, 12, 30], 'Treffen am Bahnhof'],
+			['Anruf um 9:30 Amtsgericht', [2026, 8, 4, 9, 30], 'Anruf Amtsgericht'],
 		])('"%s"', (text, expected, expectedText) => {
 			expectDate(text, de, expected, expectedText)
 		})
