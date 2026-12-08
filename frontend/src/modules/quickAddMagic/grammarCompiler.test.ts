@@ -1,0 +1,77 @@
+import {describe, expect, it} from 'vitest'
+
+import {ENGLISH_GRAMMAR} from './grammar'
+import {compileGrammar, compileTemplates, formsGroup, templateGroup} from './grammarCompiler'
+
+describe('formsGroup', () => {
+	it('puts longer forms first and escapes regex characters', () => {
+		expect(formsGroup(['jan', 'january', 'a.m.'])).toBe('(?:january|a\\.m\\.|jan)')
+	})
+
+	it('drops duplicates and empty forms', () => {
+		expect(formsGroup(['mon', '', 'mon'])).toBe('(?:mon)')
+	})
+
+	it('never matches without forms', () => {
+		expect(new RegExp(formsGroup([])).test('')).toBe(false)
+	})
+})
+
+describe('compileTemplates', () => {
+	const placeholders = {
+		amount: '[0-9]+',
+		unit: '(?:days?)',
+	}
+
+	it('matches every template and numbers the groups per template', () => {
+		const source = compileTemplates(['in {amount} {unit}', '{amount} {unit} later'], placeholders, ['amount', 'unit'])!
+		const first = new RegExp(source).exec('in 3 days')!
+		const second = new RegExp(source).exec('3 days later')!
+
+		expect(templateGroup(first.groups, 'amount')).toBe('3')
+		expect(templateGroup(second.groups, 'unit')).toBe('days')
+	})
+
+	it('tries the longest template first', () => {
+		const source = compileTemplates(['{unit}', 'next {unit}'], placeholders, ['unit'])!
+		expect(new RegExp(source).exec('next day')![0]).toBe('next day')
+	})
+
+	it.each([
+		['unknown placeholder', 'in {amount} {Einheit}'],
+		['missing placeholder', 'in {amount}'],
+		['placeholder twice', 'in {amount} {amount} {unit}'],
+	])('drops a template with a %s', (_, template) => {
+		expect(compileTemplates([template], placeholders, ['amount', 'unit'])).toBeNull()
+		expect(compileTemplates([template, 'in {amount} {unit}'], placeholders, ['amount', 'unit'])).not.toBeNull()
+	})
+
+	it('treats regex characters in templates as text', () => {
+		const source = compileTemplates(['(in) {amount}+ {unit}'], placeholders, ['amount', 'unit'])!
+		expect(new RegExp(source).test('(in) 3+ days')).toBe(true)
+		expect(new RegExp(source).test('in 33 days')).toBe(false)
+	})
+
+	it('numbers named groups inside placeholder patterns', () => {
+		const source = compileTemplates(
+			['at {time}', '@ {time}'],
+			{time: '[0-9]+(?<ampm_>am|pm)?'},
+			['time'],
+		)!
+		expect(templateGroup(new RegExp(source).exec('@ 5pm')!.groups, 'ampm')).toBe('pm')
+	})
+})
+
+describe('compileGrammar', () => {
+	it('reuses the compiled grammar', () => {
+		expect(compileGrammar(ENGLISH_GRAMMAR)).toBe(compileGrammar())
+	})
+
+	it('maps every form back to its meaning', () => {
+		const compiled = compileGrammar()
+		expect(compiled.monthIndex.get('may')).toBe(4)
+		expect(compiled.weekdayIndex.get('sun')).toBe(0)
+		expect(compiled.unitIndex.get('weeks')).toBe('week')
+		expect(compiled.repeatWordIndex.get('semiannually')).toBe('halfYearly')
+	})
+})

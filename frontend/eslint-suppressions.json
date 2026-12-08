@@ -59,11 +59,6 @@
       "count": 1
     }
   },
-  "src/modules/quickAddMagic/repeatParser.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/router/index.ts": {
     "complexity": {
       "count": 1

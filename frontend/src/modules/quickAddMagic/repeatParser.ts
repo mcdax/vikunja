@@ -1,9 +1,33 @@
 import {REPEAT_TYPES, type IRepeatType} from '@/types/IRepeatAfter'
 import type {repeatParsedResult} from './types'
-import {numberWordsRegexGroup, parseAmount} from './numberWords'
+import type {QuickAddGrammar, QuickAddRepeatWord, QuickAddUnit} from './grammar'
+import {compileGrammar, parseAmount, templateGroup} from './grammarCompiler'
 
-export const getRepeats = (text: string): repeatParsedResult => {
-	const regex = new RegExp(`(^| )(((every|each) (([0-9]+|${numberWordsRegexGroup}) )?(hours?|days?|weeks?|months?|years?))|(annually|biannually|semiannually|biennially|daily|hourly|monthly|weekly|yearly))($| )`, 'ig')
+const NEVER = '(?!)'
+
+const UNIT_REPEAT_TYPES: Record<QuickAddUnit, IRepeatType> = {
+	minute: REPEAT_TYPES.Minutes,
+	hour: REPEAT_TYPES.Hours,
+	day: REPEAT_TYPES.Days,
+	week: REPEAT_TYPES.Weeks,
+	month: REPEAT_TYPES.Months,
+	year: REPEAT_TYPES.Years,
+}
+
+const REPEAT_WORD_INTERVALS: Record<QuickAddRepeatWord, {amount: number, type: IRepeatType}> = {
+	hourly: {amount: 1, type: REPEAT_TYPES.Hours},
+	daily: {amount: 1, type: REPEAT_TYPES.Days},
+	weekly: {amount: 1, type: REPEAT_TYPES.Weeks},
+	monthly: {amount: 1, type: REPEAT_TYPES.Months},
+	yearly: {amount: 1, type: REPEAT_TYPES.Years},
+	halfYearly: {amount: 6, type: REPEAT_TYPES.Months},
+	everyTwoYears: {amount: 2, type: REPEAT_TYPES.Years},
+}
+
+export const getRepeats = (text: string, grammar?: QuickAddGrammar): repeatParsedResult => {
+	const compiled = compileGrammar(grammar)
+	const every = compiled.everyTemplates ?? NEVER
+	const regex = new RegExp(`(^| )((?<every>${every})|(?<word>${compiled.repeatWords}))($| )`, 'i')
 	const results = regex.exec(text)
 	if (results === null) {
 		return {
@@ -12,61 +36,17 @@ export const getRepeats = (text: string): repeatParsedResult => {
 		}
 	}
 
-	let amount = results[5] ? parseAmount(results[5].trim()) : 1
-	let type: IRepeatType = REPEAT_TYPES.Hours
-
-	// The regex ignores case, so compare lowercased words: "Weekly" or "every Day"
-	// would otherwise fall through to the default and repeat hourly.
-	switch (results[2].toLowerCase()) {
-		case 'biennially':
-			type = REPEAT_TYPES.Years
-			amount = 2
-			break
-		case 'biannually':
-		case 'semiannually':
-			type = REPEAT_TYPES.Months
-			amount = 6
-			break
-		case 'yearly':
-		case 'annually':
-			type = REPEAT_TYPES.Years
-			break
-		case 'daily':
-			type = REPEAT_TYPES.Days
-			break
-		case 'hourly':
-			type = REPEAT_TYPES.Hours
-			break
-		case 'monthly':
-			type = REPEAT_TYPES.Months
-			break
-		case 'weekly':
-			type = REPEAT_TYPES.Weeks
-			break
-		default:
-			switch (results[7]?.toLowerCase()) {
-				case 'hour':
-				case 'hours':
-					type = REPEAT_TYPES.Hours
-					break
-				case 'day':
-				case 'days':
-					type = REPEAT_TYPES.Days
-					break
-				case 'week':
-				case 'weeks':
-					type = REPEAT_TYPES.Weeks
-					break
-				case 'month':
-				case 'months':
-					type = REPEAT_TYPES.Months
-					break
-				case 'year':
-				case 'years':
-					type = REPEAT_TYPES.Years
-					break
-			}
-	}
+	const word = results.groups!.word === undefined
+		? undefined
+		: compiled.repeatWordIndex.get(results.groups!.word.toLowerCase())
+	const amountText = templateGroup(results.groups, 'amount')
+	const unit = compiled.unitIndex.get(templateGroup(results.groups, 'unit')?.toLowerCase() ?? '')
+	const {amount, type} = word === undefined
+		? {
+			amount: amountText === undefined ? 1 : parseAmount(amountText, compiled),
+			type: UNIT_REPEAT_TYPES[unit ?? 'hour'],
+		}
+		: REPEAT_WORD_INTERVALS[word]
 
 	let matchedText = results[0]
 	if(matchedText.endsWith(' ')) {
