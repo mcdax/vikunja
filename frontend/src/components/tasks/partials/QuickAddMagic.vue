@@ -161,7 +161,7 @@ const dateExamples = computed(() => (<{text: string, note?: string}[]>[
 	{text: `${example('examples.inDays', isDateExample)} [${unitNames.value}]`},
 	{text: `${example('examples.inWords', isDateExample)}, ${example('examples.inArticle', isDateExample)}`},
 	{text: example('examples.weekday', isDateExample), note: t('task.quickAddMagic.dateWeekday')},
-	{text: '02/17/2021'},
+	{text: grammar.value.dateOrder === 'DMY' ? '17/02/2021' : '02/17/2021'},
 	{text: '2021-02-17'},
 	{text: '17.02.2021'},
 	{text: example('examples.dayMonth', isDateExample), note: t('task.quickAddMagic.dateCurrentYear')},

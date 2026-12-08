@@ -3,7 +3,10 @@ import {mount} from '@vue/test-utils'
 import {createPinia, setActivePinia} from 'pinia'
 
 import {queryClient} from '@/client/queryClient'
+import {accountKeys} from '@/client/queries/account'
+import {DATE_DISPLAY} from '@/constants/dateDisplay'
 import {i18n} from '@/i18n'
+import {useAuthStore} from '@/stores/auth'
 
 import QuickAddMagic from './QuickAddMagic.vue'
 
@@ -76,5 +79,22 @@ describe('Quick add magic help', () => {
 		expect(text).toContain('"at 17:00" (or at 5pm)')
 		expect(text).toContain('\'every {amount} {type}\'')
 		expect(text).not.toContain('English expressions')
+	})
+
+	it('writes the numeric example in the order of the date format', () => {
+		setActivePinia(createPinia())
+		const authStore = useAuthStore()
+		queryClient.setQueryData(accountKeys.user(0), {settings: {
+			...authStore.settings,
+			frontend_settings: {
+				...authStore.settings.frontend_settings,
+				date_display: DATE_DISPLAY.DD_SLASH_MM_YYYY,
+			},
+		}})
+
+		const {items} = examples()
+
+		expect(items).toContain('17/02/2021')
+		expect(items).not.toContain('02/17/2021')
 	})
 })

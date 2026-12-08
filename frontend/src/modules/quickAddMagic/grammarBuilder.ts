@@ -1,8 +1,11 @@
+import {DATE_DISPLAY, type DateDisplay} from '@/constants/dateDisplay'
+
 import {
 	ENGLISH_GRAMMAR,
 	KEYWORDS,
 	REPEAT_WORDS,
 	UNITS,
+	type QuickAddDateOrder,
 	type QuickAddGrammar,
 } from './grammar'
 
@@ -163,6 +166,38 @@ export function grammarFromIntl(locale: string): Pick<QuickAddGrammar, 'weekdays
 	}
 }
 
+/**
+ * Whether the language writes the day before the month in numeric dates. Year-first languages
+ * (ja, hu, …) write month before day.
+ */
+export function dateOrderFromIntl(locale: string): QuickAddDateOrder {
+	try {
+		const parts = new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'numeric', year: 'numeric'})
+			.formatToParts(new Date(Date.UTC(2021, 1, 17)))
+			.map(part => part.type)
+		return parts.indexOf('day') < parts.indexOf('month') ? 'DMY' : 'MDY'
+	} catch {
+		return 'MDY'
+	}
+}
+
+/**
+ * How to read "05/06": a date format setting with a clear order wins, then the language.
+ * English keeps reading month first.
+ */
+export function dateOrderFor(locale: string, dateDisplay: DateDisplay | undefined): QuickAddDateOrder {
+	switch (dateDisplay) {
+		case DATE_DISPLAY.MM_DD_YYYY:
+		case DATE_DISPLAY.MM_SLASH_DD_YYYY:
+			return 'MDY'
+		case DATE_DISPLAY.DD_MM_YYYY:
+		case DATE_DISPLAY.DD_SLASH_MM_YYYY:
+			return 'DMY'
+		default:
+			return locale === 'en' ? 'MDY' : dateOrderFromIntl(toIntlLocale(locale))
+	}
+}
+
 const unique = (...lists: (string[] | undefined)[]) => [...new Set(lists.flatMap(list => list ?? []))]
 
 /**
@@ -209,17 +244,23 @@ export function mergeGrammars(primary: Partial<QuickAddGrammar>, fallback: Quick
 		repeatWords: mergeKeyed(primary.repeatWords, fallback.repeatWords, true),
 		templates: mergeKeyed(primary.templates, fallback.templates, false),
 		ignore: unique(primary.ignore, fallback.ignore),
+		dateOrder: primary.dateOrder ?? fallback.dateOrder,
 	}
 }
 
 /**
  * The grammar for a language: its translated strings, month and weekday names from Intl, and English.
  */
-export function buildQuickAddGrammar(locale: string, messages: GrammarMessages): QuickAddGrammar {
+export function buildQuickAddGrammar(
+	locale: string,
+	messages: GrammarMessages,
+	dateOrder: QuickAddDateOrder = dateOrderFromIntl(toIntlLocale(locale)),
+): QuickAddGrammar {
 	const translated = grammarFromMessages(messages)
 	const intl = grammarFromIntl(toIntlLocale(locale))
 	return mergeGrammars({
 		...translated,
+		dateOrder,
 		weekdays: WEEKDAY_KEYS.map((_, i) => unique(translated.weekdays?.[i], intl.weekdays[i])),
 		months: MONTH_KEYS.map((_, i) => unique(translated.months?.[i], intl.months[i])),
 	})
