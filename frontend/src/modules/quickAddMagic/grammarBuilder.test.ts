@@ -71,7 +71,9 @@ describe('Quick add magic grammar for other languages', () => {
 	})
 
 	it('builds exactly the English grammar from en.json', () => {
-		expect(grammarFromMessages(grammarMessages('en'))).toEqual(ENGLISH_GRAMMAR)
+		// The date order is no translation, it comes from the settings and Intl
+		const {dateOrder: _, ...english} = ENGLISH_GRAMMAR
+		expect(grammarFromMessages(grammarMessages('en'))).toEqual(english)
 	})
 
 	describe('splitVariants', () => {
@@ -300,8 +302,9 @@ describe('Quick add magic grammar for other languages', () => {
 			'2nd Floor tomorrow',
 		])('"%s" parses the same as with English only', text => {
 			const english = parse(text)
-			expect(parse(text, de)).toEqual(english)
-			expect(parse(text, fr)).toEqual(english)
+			// Only the order of "9/11" is meant to change with the language
+			expect(parse(text, buildQuickAddGrammar('de-DE', messagesFrom(GERMAN), 'MDY'))).toEqual(english)
+			expect(parse(text, buildQuickAddGrammar('fr-FR', messagesFrom(FRENCH), 'MDY'))).toEqual(english)
 		})
 	})
 

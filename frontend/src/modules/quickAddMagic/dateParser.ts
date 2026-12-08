@@ -203,6 +203,21 @@ const addTimeToDate = (
 	}
 }
 
+function readNumericDate(groups: Record<string, string | undefined>, dayFirst: boolean, now: Date) {
+	const day = dayFirst ? groups.month : groups.day
+	const month = dayFirst ? groups.day : groups.month
+	const year = groups.year ?? now.getFullYear()
+
+	let result: string | null = `${month}/${day}/${year}`
+	result = !isNaN(new Date(result).getTime()) ? result : `${day}/${month}/${year}`
+	result = !isNaN(new Date(result).getTime()) ? result : null
+
+	return {
+		result,
+		containsYear: groups.year !== undefined,
+	}
+}
+
 export const getDateFromText = (text: string, now: Date = new Date(), grammar?: QuickAddGrammar) => {
 	const compiled = compileGrammar(grammar)
 	const datePatterns: string[] = [
@@ -221,20 +236,14 @@ export const getDateFromText = (text: string, now: Date = new Date(), grammar?: 
 	for (const datePattern of datePatterns) {
 		results = matchDateAtBoundary(text, datePattern, compiled)
 		if (results !== null) {
-			const {day, month, year, found} = {...results.groups}
-			let tmp_year = year
-
-			if (tmp_year === undefined) {
-				tmp_year = year ?? now.getFullYear()
-				containsYear = false
-			}
-
-			result = `${month}/${day}/${tmp_year}`
-			result = !isNaN(new Date(result).getTime()) ? result : `${day}/${month}/${tmp_year}`
-			result = !isNaN(new Date(result).getTime()) ? result : null
+			// Only "05/06" is ambiguous, the other patterns name their parts
+			const dayFirst = datePattern === datePatterns[0] && compiled.grammar.dateOrder === 'DMY'
+			const numeric = readNumericDate(results.groups!, dayFirst, now)
+			result = numeric.result
+			containsYear = containsYear && numeric.containsYear
 
 			if(result !== null){
-				foundText = found
+				foundText = results.groups!.found
 				break
 			}
 		}

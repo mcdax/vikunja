@@ -34,6 +34,9 @@ export const REPEAT_WORDS = [
 ] as const
 export type QuickAddRepeatWord = typeof REPEAT_WORDS[number]
 
+// How to read "05/06": month first or day first
+export type QuickAddDateOrder = 'MDY' | 'DMY'
+
 /**
  * All words the quick add magic date and repeat parser understands. Every string is lowercase,
  * every list holds alternative spellings of the same meaning.
@@ -67,6 +70,7 @@ export interface QuickAddGrammar {
 	}
 	// Phrases which contain a keyword but are no date, like German "guten Morgen"
 	ignore: string[]
+	dateOrder: QuickAddDateOrder
 }
 
 export const ENGLISH_GRAMMAR: QuickAddGrammar = {
@@ -153,4 +157,5 @@ export const ENGLISH_GRAMMAR: QuickAddGrammar = {
 	},
 	// Contains no keyword, only shows translators what this is for
 	ignore: ['good morning'],
+	dateOrder: 'MDY',
 }
