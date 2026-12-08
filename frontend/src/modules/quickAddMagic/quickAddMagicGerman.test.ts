@@ -71,24 +71,29 @@ describe('German quick add magic (de-DE.json)', () => {
 
 	it.each([
 		['Zahnarzt heute', [2026, 8, 4], 'Zahnarzt'],
+		['Zahnarzt heute Morgen', [2026, 8, 4], 'Zahnarzt'],
 		['Zahnarzt heute Abend', [2026, 8, 4, 21, 0], 'Zahnarzt'],
 		['Zahnarzt Heute Nacht', [2026, 8, 4, 21, 0], 'Zahnarzt'],
 		['Zahnarzt morgen', [2026, 8, 5], 'Zahnarzt'],
 		['Zahnarzt morgen um 9:30', [2026, 8, 5, 9, 30], 'Zahnarzt'],
 		['Zahnarzt morgen um 14:15 Uhr', [2026, 8, 5, 14, 15], 'Zahnarzt'],
 		['Zahnarzt nächsten Montag', [2026, 8, 10], 'Zahnarzt'],
+		['Zahnarzt am nächsten Montag', [2026, 8, 10], 'Zahnarzt'],
 		['Zahnarzt kommenden Freitag um 8 Uhr', [2026, 8, 7, 8, 0], 'Zahnarzt'],
+		['Zahnarzt am kommenden Freitag um 8 Uhr', [2026, 8, 7, 8, 0], 'Zahnarzt'],
+		['Zahnarzt diesen Freitag', [2026, 8, 7], 'Zahnarzt'],
 		['Zahnarzt am Donnerstag 16 Uhr', [2026, 8, 6, 16, 0], 'Zahnarzt'],
 		['Zahnarzt Mittwoch', [2026, 8, 5], 'Zahnarzt'],
 		['Zahnarzt Sonnabend', [2026, 8, 8], 'Zahnarzt'],
+		// "Morgen" is the morning here, not tomorrow. The gap stays, the parser only trims the ends.
+		['Müll Montag Morgen rausstellen', [2026, 8, 10], 'Müll  Morgen rausstellen'],
 		['Rechnung nächste Woche', [2026, 8, 11], 'Rechnung'],
 		['Rechnung in der nächsten Woche', [2026, 8, 11], 'Rechnung'],
 		['Rechnung nächsten Monat', [2026, 9, 1], 'Rechnung'],
 		['Rechnung Monatsende', [2026, 8, 31], 'Rechnung'],
 		['Rechnung Ende des Monats', [2026, 8, 31], 'Rechnung'],
 		['Rechnung am Wochenende', [2026, 8, 8], 'Rechnung'],
-		['Rechnung nächstes Wochenende', [2026, 8, 8], 'Rechnung'],
-		['Rechnung Wochenende', [2026, 8, 8], 'Rechnung'],
+		['Rechnung kommendes Wochenende', [2026, 8, 8], 'Rechnung'],
 		['Rechnung später diese Woche', [2026, 8, 6], 'Rechnung'],
 		['Rechnung später nächste Woche', [2026, 8, 13], 'Rechnung'],
 		['Rechnung in 3 Tagen', [2026, 8, 7, 9, 15], 'Rechnung'],
@@ -107,6 +112,8 @@ describe('German quick add magic (de-DE.json)', () => {
 		['Rechnung 24.12.2026 um 18 Uhr', [2026, 12, 24, 18, 0], 'Rechnung'],
 		['Rechnung 05/06', [2027, 6, 5], 'Rechnung'],
 		['Rechnung um 15 Uhr', [2026, 8, 4, 15, 0], 'Rechnung'],
+		// "am" is a preposition, not the English am
+		['Treffen um 12:30 am Bahnhof', [2026, 8, 4, 12, 30], 'Treffen am Bahnhof'],
 	])('"%s"', (text, expected, expectedText) => {
 		const result = parse(text)
 		expect(result.date?.slice(0, expected.length)).toEqual(expected)
@@ -150,6 +157,15 @@ describe('German quick add magic (de-DE.json)', () => {
 		'Wochenendeinkauf planen',
 		'Alle Kinder abholen',
 		'Am Morgen Kaffee kochen',
+		'Am nächsten Morgen anrufen',
+		'Wochenende planen',
+		// On a saturday this would be today
+		'Rechnung nächstes Wochenende',
+		'3 Maiskolben kaufen',
+		'2 Marmeladen kochen',
+		'1. Mahnung schreiben',
+		'2. Augenarzt anrufen',
+		'Urlaub März 2027',
 		'Sonntagsbraten vorbereiten',
 		'Tagesplanung machen',
 	])('finds nothing in "%s"', text => {

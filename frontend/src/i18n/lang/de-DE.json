@@ -1381,18 +1381,18 @@
 				"everyMonth": "jeden Monat"
 			},
 			"grammar": {
-				"today": "heute",
+				"today": "heute, heute Morgen",
 				"tonight": "heute Abend, heute Nacht",
 				"tomorrow": "morgen",
-				"nextMonday": "nächsten Montag, kommenden Montag",
-				"thisWeekend": "dieses Wochenende, am Wochenende, nächstes Wochenende, kommendes Wochenende, Wochenende",
+				"nextMonday": "nächsten Montag, kommenden Montag, am nächsten Montag, am kommenden Montag",
+				"thisWeekend": "dieses Wochenende, am Wochenende, kommendes Wochenende",
 				"laterThisWeek": "später diese Woche, später in dieser Woche",
 				"laterNextWeek": "später nächste Woche, später in der nächsten Woche",
 				"nextWeek": "nächste Woche, kommende Woche, in der nächsten Woche",
 				"nextMonth": "nächsten Monat, kommenden Monat, im nächsten Monat",
 				"endOfMonth": "Monatsende, Ende des Monats, zum Monatsende, am Monatsende, Ende Monat",
 				"in": "in {amount} {unit}",
-				"weekday": "nächsten {weekday}, kommenden {weekday}, am {weekday}, {weekday}",
+				"weekday": "nächsten {weekday}, kommenden {weekday}, am nächsten {weekday}, am kommenden {weekday}, diesen {weekday}, am {weekday}, {weekday}",
 				"time": "um {time} Uhr, {time} Uhr, um {timeWithMinutes}",
 				"every": "alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}",
 				"units": {
@@ -1448,7 +1448,7 @@
 					"november": "November, Nov",
 					"december": "Dezember, Dez"
 				},
-				"ignore": "guten Morgen, schönen Morgen, am Morgen, heute Morgen, gestern Morgen, jeden Morgen, diesen Morgen"
+				"ignore": "guten Morgen, schönen Morgen, am Morgen, gestern Morgen, jeden Morgen, diesen Morgen, frühen Morgen, nächsten Morgen, ganzen Morgen, Montag Morgen, Dienstag Morgen, Mittwoch Morgen, Donnerstag Morgen, Freitag Morgen, Samstag Morgen, Sonnabend Morgen, Sonntag Morgen"
 			}
 		}
 	},
