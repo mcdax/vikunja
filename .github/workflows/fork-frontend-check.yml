@@ -1,0 +1,48 @@
+# fork-only: run the frontend checks of test.yml (lint, stylelint,
+# typecheck, unit tests) for any branch or commit, on demand.
+name: Fork frontend check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to check
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-frontend-check-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, lint:styles, typecheck, test:unit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-frontend
+      - name: Environment
+        working-directory: frontend
+        run: |
+          git log -1 --format='%H %s'
+          node --version
+          node -p '"icu " + process.versions.icu + ", cs-CZ short month: " + new Intl.DateTimeFormat("cs-CZ", {month: "short"}).format(new Date(2026, 0, 15))'
+      - name: Run ${{ matrix.task }}
+        if: matrix.task != 'test:unit'
+        working-directory: frontend
+        env:
+          TASK: ${{ matrix.task }}
+        run: pnpm "$TASK"
+      - name: Run unit tests
+        if: matrix.task == 'test:unit'
+        working-directory: frontend
+        run: pnpm test:unit --run --reporter=verbose
