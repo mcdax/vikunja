@@ -162,6 +162,7 @@ import {quickAddPrefillDescription, type QuickAddPrefill} from '@/helpers/quickA
 
 import {getHistory} from '@/modules/projectHistory'
 import {parseTaskText, PREFIXES, PrefixMode} from '@/modules/quickAddMagic'
+import {useQuickAddGrammar} from '@/composables/useQuickAddGrammar'
 import {success} from '@/message'
 
 import type {Task as ITask, Label} from '@/client/generated'
@@ -437,7 +438,13 @@ const availableCmds = computed(() => {
 	]
 })
 
-const parsedQuery = computed(() => parseTaskText(query.value, authStore.settings.frontend_settings.quick_add_magic_mode))
+const quickAddGrammar = useQuickAddGrammar()
+const parsedQuery = computed(() => parseTaskText(
+	query.value,
+	authStore.settings.frontend_settings.quick_add_magic_mode,
+	undefined,
+	quickAddGrammar.value,
+))
 
 const searchMode = computed(() => {
 	if (query.value === '') {

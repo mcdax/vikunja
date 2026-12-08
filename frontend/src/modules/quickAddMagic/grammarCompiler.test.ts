@@ -37,6 +37,20 @@ describe('compileTemplates', () => {
 		expect(new RegExp(source).exec('next day')![0]).toBe('next day')
 	})
 
+	it('tries templates with more fixed words first', () => {
+		const time = {time: '[0-9]+(?::[0-9]+)?', timeWithMinutes: '[0-9]+:[0-9]+'}
+		const source = compileTemplates(['um {timeWithMinutes}', 'um {time} uhr'], time, [['time', 'timeWithMinutes']])!
+		expect(new RegExp(source, 'u').exec('um 9:30 uhr')![0]).toBe('um 9:30 uhr')
+		expect(new RegExp(source, 'iu').exec('um 9 Uhr')![0]).toBe('um 9 Uhr')
+		expect(new RegExp(source, 'u').exec('um 9:30')![0]).toBe('um 9:30')
+	})
+
+	it('needs the word to end after a template ending in a word', () => {
+		const source = compileTemplates(['{time} uhr'], {time: '[0-9]+'}, ['time'])!
+		expect(new RegExp(source, 'u').test('17 uhrwerk')).toBe(false)
+		expect(new RegExp(source, 'u').test('17 uhr!')).toBe(true)
+	})
+
 	it.each([
 		['unknown placeholder', 'in {amount} {Einheit}'],
 		['missing placeholder', 'in {amount}'],

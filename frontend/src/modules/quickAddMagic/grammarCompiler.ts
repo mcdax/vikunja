@@ -11,6 +11,7 @@ import {
 export interface CompiledQuickAddGrammar {
 	grammar: QuickAddGrammar
 	keywords: {keyword: QuickAddKeyword, forms: string}[]
+	ignore: string
 	// Regex group of every month name, longest first
 	months: string
 	monthIndex: Map<string, number>
@@ -37,7 +38,12 @@ export interface CompiledQuickAddGrammar {
 
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
-const NEVER = '(?!)'
+export const NEVER = '(?!)'
+
+// Unicode-aware replacements for \b, used with the `u` flag: "morgenübung" must not end after "morgen".
+export const WORD_START = '(?<![\\p{L}\\p{N}_])'
+export const WORD_END = '(?![\\p{L}\\p{N}_])'
+const ENDS_WITH_WORD_CHARACTER = /[\p{L}\p{N}_]$/u
 
 /**
  * A non-capturing group of all forms, longest first, so "january" wins over "jan"
@@ -64,24 +70,29 @@ function indexOf<T>(entries: [string[], T][]): Map<string, T> {
 
 const PLACEHOLDER = /\{(\w+)\}/g
 
+function isValidTemplate(template: string, placeholders: Record<string, string>, required: (string | string[])[]): boolean {
+	const used = [...template.matchAll(PLACEHOLDER)].map(m => m[1])
+	return used.every(name => name in placeholders)
+		&& new Set(used).size === used.length
+		&& required.every(names => [names].flat().some(name => used.includes(name)))
+}
+
 /**
  * Turns templates like `in {amount} {unit}` into one alternation. Every placeholder becomes a named group
  * with the index of its template appended (`amount0`, `unit0`), read back with `templateGroup`.
  * Named groups inside a placeholder pattern must end in `_` (`(?<ampm_>`) to get the same index.
  * Templates using unknown placeholders, using one twice or missing a required one are dropped.
+ * A required entry that is a list needs one of its placeholders.
+ * The result needs the `u` flag.
  */
 export function compileTemplates(
 	templates: string[],
 	placeholders: Record<string, string>,
-	required: string[],
+	required: (string | string[])[],
 ): string | null {
 	const compiled: {length: number, source: string}[] = []
 	templates.forEach(template => {
-		const used = [...template.matchAll(PLACEHOLDER)].map(m => m[1])
-		const valid = used.every(name => name in placeholders)
-			&& new Set(used).size === used.length
-			&& required.every(name => used.includes(name))
-		if (!valid) {
+		if (!isValidTemplate(template, placeholders, required)) {
 			return
 		}
 		const index = compiled.length
@@ -91,7 +102,11 @@ export function compileTemplates(
 				? `(?<${part}${index}>${placeholders[part].replace(/\(\?<(\w+)_>/g, `(?<$1${index}>`)})`
 				: escapeRegExp(part.replace(/\s+/g, ' ')))
 			.join('')
-		compiled.push({length: template.length, source})
+		// "{time} uhr" must not match the start of "17 Uhrwerk"
+		const wordEnd = ENDS_WITH_WORD_CHARACTER.test(template) && !template.endsWith('}') ? WORD_END : ''
+		// Placeholders count double: "every {amount} {unit}" must be tried before "every {unit}"
+		const length = template.replace(PLACEHOLDER, '').length + 2 * (template.match(PLACEHOLDER)?.length ?? 0)
+		compiled.push({length, source: source + wordEnd})
 	})
 	if (compiled.length === 0) {
 		return null
@@ -108,7 +123,8 @@ export function templateGroup(groups: Record<string, string | undefined> | undef
 	return key === undefined ? undefined : groups[key]
 }
 
-export const TIME_PATTERN_WITHOUT_AMPM = '[0-9][0-9]?(?::[0-9][0-9])?'
+const HOURS = '[0-9][0-9]?'
+const MINUTES = ':[0-9][0-9]'
 
 function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 	const numbers = formsGroup(Object.keys(grammar.numbers))
@@ -118,15 +134,28 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 	const indefiniteArticles = formsGroup(grammar.indefiniteArticles)
 	const ampm = formsGroup([...grammar.am, ...grammar.pm])
 	const weekdays = formsGroup(grammar.weekdays.flat())
-	const time = `${TIME_PATTERN_WITHOUT_AMPM}(?: ?(?<ampm_>${ampm}))?`
+	const ampmSuffix = `(?: ?(?<ampm_>${ampm}))?`
+	const timePlaceholders = {
+		time: `${HOURS}(?:${MINUTES})?${ampmSuffix}`,
+		// For phrases like German "um 9:30" where "um 9" would be too ambiguous
+		timeWithMinutes: `${HOURS}${MINUTES}${ampmSuffix}`,
+	}
+	const timeRequired = [['time', 'timeWithMinutes']]
+	// A word before the time ("at 5") is enough, a time without one ("17 Uhr") has to match as a whole
 	const leadIns = grammar.templates.time
-		.map(template => template.split('{time}')[0])
-		.filter(leadIn => leadIn.trim() !== '')
-		.map(leadIn => escapeRegExp(leadIn.trim()) + ' ')
+		.filter(template => isValidTemplate(template, timePlaceholders, timeRequired))
+		.map(template => {
+			const leadIn = template.split(PLACEHOLDER)[0].trim()
+			return leadIn === ''
+				// Lead-ins are only looked at, their groups would clash with each other
+				? compileTemplates([template], timePlaceholders, timeRequired)!.replace(/\(\?<\w+>/g, '(?:')
+				: escapeRegExp(leadIn) + ' '
+		})
 
 	return {
 		grammar,
 		keywords: KEYWORDS.map(keyword => ({keyword, forms: formsGroup(grammar.keywords[keyword])})),
+		ignore: formsGroup(grammar.ignore),
 		months: formsGroup(grammar.months.flat()),
 		monthIndex: indexOf(grammar.months.map((forms, i) => [forms, i])),
 		weekdays,
@@ -147,7 +176,7 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 		}, ['amount', 'unit']),
 		weekdayTemplates: compileTemplates(grammar.templates.weekday, {weekday: weekdays}, ['weekday']),
 		// "@" is not translatable, it has a special meaning in vue-i18n messages
-		timeTemplates: compileTemplates([...grammar.templates.time, '@ {time}'], {time}, ['time']),
+		timeTemplates: compileTemplates([...grammar.templates.time, '@ {time}'], timePlaceholders, timeRequired),
 		everyTemplates: compileTemplates(grammar.templates.every, {
 			amount: `[0-9]+|${numbers}`,
 			unit: repeatUnits,

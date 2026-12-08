@@ -13,6 +13,7 @@ import {searchProjectUsers} from '@/client/queries/userSearch'
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
 import {parseTaskText, PREFIXES} from '@/modules/quickAddMagic'
+import {getQuickAddGrammar} from '@/composables/useQuickAddGrammar'
 import {buildQuickAddTask} from '@/helpers/task'
 import {getRandomColorHex} from '@/helpers/color/randomColor'
 import {runWrites} from '@/helpers/runWrites'
@@ -89,7 +90,7 @@ export function useQuickAddTask() {
 
 	async function build(input: Partial<Task>, context: ClientRequestContext) {
 		const mode = auth.settings.frontend_settings.quick_add_magic_mode
-		const parsed = parseTaskText(input.title ?? '', mode)
+		const parsed = parseTaskText(input.title ?? '', mode, undefined, getQuickAddGrammar())
 		// A title that is only magic stays a literal title: nothing parsed out of it may move or decorate the task.
 		const magicOnly = !parsed.text
 		const project_id = await findProjectId({

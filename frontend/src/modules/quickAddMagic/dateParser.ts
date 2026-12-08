@@ -2,7 +2,14 @@ import {calculateDayInterval} from '@/helpers/time/calculateDayInterval'
 import {getDateWithTime, getUserDefaultTimeParts} from '@/helpers/time/getDateWithTime'
 import {replaceAll} from '@/helpers/replaceAll'
 import type {QuickAddGrammar, QuickAddKeyword} from './grammar'
-import {compileGrammar, parseAmount, templateGroup, type CompiledQuickAddGrammar} from './grammarCompiler'
+import {
+	compileGrammar,
+	parseAmount,
+	templateGroup,
+	WORD_END,
+	WORD_START,
+	type CompiledQuickAddGrammar,
+} from './grammarCompiler'
 
 export interface dateParseResult {
 	newText: string,
@@ -39,25 +46,44 @@ function matchDateAtBoundary(text: string, pattern: string, grammar: CompiledQui
 
 		// Allow middle-of-text matches when followed by a time expression
 		const afterMatch = text.substring(matchEnd)
-		if (new RegExp(`^${grammar.timeLeadIns}`, 'i').test(afterMatch)) return result
+		if (new RegExp(`^${grammar.timeLeadIns}`, 'iu').test(afterMatch)) return result
 	}
 
 	return null
 }
 
+interface KeywordHit {
+	keyword: QuickAddKeyword
+	foundText: string
+	start: number
+	end: number
+}
+
+const contains = (outer: {start: number, end: number}, inner: {start: number, end: number}) =>
+	outer.start <= inner.start && outer.end >= inner.end
+
+function findAll(text: string, pattern: string): {foundText: string, start: number, end: number}[] {
+	return [...text.matchAll(new RegExp(pattern, 'giu'))].map(m => ({
+		foundText: m[0],
+		start: m.index,
+		end: m.index + m[0].length,
+	}))
+}
+
 /**
  * Returns the first keyword in the text (in the order of KEYWORDS) and the form that matched.
+ * A keyword inside a longer one ("heute" in "heute abend") or inside an ignored phrase
+ * ("Morgen" in "Guten Morgen") does not count.
  */
-function findKeyword(text: string, grammar: CompiledQuickAddGrammar): {keyword: QuickAddKeyword, foundText: string} | null {
-	for (const {keyword, forms} of grammar.keywords) {
-		// The expression must end the word: "next weekend", "todays" or "next months"
-		// would otherwise match and leave "end" or "s" behind in the title.
-		const result = new RegExp(`(^| )(${forms})(?![a-z0-9_])`, 'i').exec(text)
-		if (result !== null) {
-			return {keyword, foundText: result[2]}
-		}
-	}
-	return null
+function findKeyword(text: string, grammar: CompiledQuickAddGrammar): KeywordHit | null {
+	const ignored = findAll(text, `${WORD_START}${grammar.ignore}${WORD_END}`)
+	// The expression must end the word: "next weekend", "todays" or "next months"
+	// would otherwise match and leave "end" or "s" behind in the title.
+	const hits: KeywordHit[] = grammar.keywords.flatMap(({keyword, forms}) => findAll(text, `(?<=^| )${forms}${WORD_END}`)
+		.map(hit => ({keyword, ...hit}))
+		.filter(hit => !ignored.some(phrase => phrase.start < hit.end && hit.start < phrase.end)))
+	return hits.find(hit => !hits.some(other => contains(other, hit)
+		&& other.end - other.start > hit.end - hit.start)) ?? null
 }
 
 function getDateFromKeyword(keyword: QuickAddKeyword): Date {
@@ -139,10 +165,10 @@ const addTimeToDate = (
 		}
 	}
 
-	const results = grammar.timeTemplates === null ? null : new RegExp(` ${grammar.timeTemplates}`, 'i').exec(text)
+	const results = grammar.timeTemplates === null ? null : new RegExp(` ${grammar.timeTemplates}`, 'iu').exec(text)
 
 	if (results !== null) {
-		const time = templateGroup(results.groups, 'time')!
+		const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
 		const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
 		const parts = time.split(':')
 		let hours = parseInt(parts[0])
@@ -219,7 +245,7 @@ export const getDateFromText = (text: string, now: Date = new Date(), grammar?: 
 	// 2. Try parsing the date as something like "jan 21" or "21 jan"
 	if (result === null) {
 		const {months} = compiled
-		const monthRegex = new RegExp(`(^| )((?<month1>${months}) (?<day1>[0-9][0-9]?)|(?<day2>[0-9][0-9]?) (?<month2>${months}))`, 'i')
+		const monthRegex = new RegExp(`(^| )((?<month1>${months}) (?<day1>[0-9][0-9]?)|(?<day2>[0-9][0-9]?) (?<month2>${months}))`, 'iu')
 		results = monthRegex.exec(text)
 		foundText = results === null ? '' : results[0].trim()
 		containsYear = false
@@ -259,7 +285,7 @@ export const getDateFromTextIn = (text: string, now: Date = new Date(), grammar?
 	const compiled = compileGrammar(grammar)
 	const results = compiled.inTemplates === null
 		? null
-		: new RegExp(`(?:^| )(?<found>${compiled.inTemplates})(?=$| )`, 'i').exec(text)
+		: new RegExp(`(?:^| )(?<found>${compiled.inTemplates})(?=$| )`, 'iu').exec(text)
 	if (results === null) {
 		return {
 			foundText: '',
@@ -304,7 +330,7 @@ export const getDateFromTextIn = (text: string, now: Date = new Date(), grammar?
 const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddGrammar): dateFoundResult => {
 	const results = grammar.weekdayTemplates === null
 		? null
-		: new RegExp(`(^| )${grammar.weekdayTemplates}($| )`).exec(text.toLowerCase())
+		: new RegExp(`(^| )${grammar.weekdayTemplates}($| )`, 'u').exec(text.toLowerCase())
 	const day = grammar.weekdayIndex.get(templateGroup(results?.groups, 'weekday') ?? '')
 	if (results === null || day === undefined) {
 		return {
@@ -334,7 +360,7 @@ const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddG
 const getDayFromText = (text: string, now: Date, grammar: CompiledQuickAddGrammar) => {
 	// Only match ordinals when followed by end-of-string, time expressions, or month names
 	// This prevents matching "2nd Floor" or "13th floor" as dates
-	const matcher = new RegExp(`(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(${grammar.ordinalSuffixes}|\\.)(?=$| ${grammar.timeLeadIns}| ${grammar.months})`, 'i')
+	const matcher = new RegExp(`(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(${grammar.ordinalSuffixes}|\\.)(?=$| ${grammar.timeLeadIns}| ${grammar.months})`, 'iu')
 	const results = matcher.exec(text)
 	if (results === null) {
 		return {
@@ -366,7 +392,7 @@ const getDayFromText = (text: string, now: Date, grammar: CompiledQuickAddGramma
 }
 
 const getMonthFromText = (text: string, date: Date, grammar: CompiledQuickAddGrammar) => {
-	const matcher = new RegExp(`\\b${grammar.months}\\b`, 'i')
+	const matcher = new RegExp(`${WORD_START}${grammar.months}${WORD_END}`, 'iu')
 	const results = matcher.exec(text)
 
 	if (results === null) {
