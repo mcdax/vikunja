@@ -67,8 +67,7 @@ describe('Quick add magic, pinned behaviour', () => {
 		['Pay jan 27', [2027, 1, 27, 0, 0]],
 		['Pay September 5', [2026, 9, 5, 0, 0]],
 		['Pay 5 MAY at 7:30 pm', [2027, 5, 5, 19, 30]],
-		// The month is set after the day was moved into the future, so this lands in the past
-		['Pay 17th may', [2026, 5, 17, 9, 15]],
+		['Pay 17th may', [2027, 5, 17, 9, 15]],
 		['Pay 17. dec @ 9', [2026, 12, 17, 9, 0]],
 		['Pay 3rd at 12pm', [2026, 9, 3, 12, 0]],
 		['meeting 9/11 at 10:00 notes', [2026, 9, 11, 10, 0]],

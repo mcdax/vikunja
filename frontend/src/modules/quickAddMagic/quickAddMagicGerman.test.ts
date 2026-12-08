@@ -99,6 +99,8 @@ describe('German quick add magic (de-DE.json)', () => {
 		['Rechnung in einem Monat', [2026, 9, 4, 9, 15], 'Rechnung'],
 		['Rechnung in 30 Minuten', [2026, 8, 4, 9, 45], 'Rechnung'],
 		['Rechnung 17. Dezember', [2026, 12, 17], 'Rechnung'],
+		['Rechnung 17. Februar', [2027, 2, 17], 'Rechnung'],
+		['Rechnung 1. Juli um 10 Uhr', [2027, 7, 1, 10, 0], 'Rechnung'],
 		['Rechnung 3. Okt.', [2026, 10, 3], 'Rechnung'],
 		['Rechnung 5 März', [2027, 3, 5], 'Rechnung'],
 		['Rechnung 24.12.', [2026, 12, 24], 'Rechnung'],

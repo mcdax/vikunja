@@ -122,7 +122,7 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 
 	parsed = getDayFromText(text, now, compiled)
 	if (parsed.date !== null) {
-		const month = getMonthFromText(text, parsed.date, compiled)
+		const month = getMonthFromText(text, parsed.date, now, compiled)
 		return addTimeToDate(month.newText, month.date, parsed.foundText, compiled, true)
 	}
 
@@ -401,7 +401,7 @@ const getDayFromText = (text: string, now: Date, grammar: CompiledQuickAddGramma
 	}
 }
 
-const getMonthFromText = (text: string, date: Date, grammar: CompiledQuickAddGrammar) => {
+const getMonthFromText = (text: string, date: Date, now: Date, grammar: CompiledQuickAddGrammar) => {
 	const matcher = new RegExp(`${WORD_START}${grammar.months}${WORD_END}`, 'iu')
 	const results = matcher.exec(text)
 
@@ -413,6 +413,10 @@ const getMonthFromText = (text: string, date: Date, grammar: CompiledQuickAddGra
 	}
 
 	date.setMonth(grammar.monthIndex.get(results[0].toLowerCase())!)
+	// "17th may" in august means next year
+	if (date < now) {
+		date.setFullYear(date.getFullYear() + 1)
+	}
 	return {
 		newText: replaceAll(text, results[0], ''),
 		date,
