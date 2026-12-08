@@ -237,6 +237,11 @@ describe('Quick add magic grammar for other languages', () => {
 			'Morgens joggen',
 			'Alle Kinder abholen',
 			'Monatsendabrechnung',
+			'3 Maiskolben kaufen',
+			'2 Marmeladen kochen',
+			'1. Mahnung schreiben',
+			'2. Augenarzt anrufen',
+			'Urlaub März 2027',
 		])('finds nothing in "%s"', text => {
 			expectNothing(text, de)
 		})

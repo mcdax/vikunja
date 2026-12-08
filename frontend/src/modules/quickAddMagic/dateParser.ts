@@ -255,7 +255,8 @@ export const getDateFromText = (text: string, now: Date = new Date(), grammar?: 
 	// 2. Try parsing the date as something like "jan 21" or "21 jan"
 	if (result === null) {
 		const {months} = compiled
-		const monthRegex = new RegExp(`(^| )((?<month1>${months}) (?<day1>[0-9][0-9]?)|(?<day2>[0-9][0-9]?) (?<month2>${months}))`, 'iu')
+		// The month has to end the word and the day the number: "3 marbles" and "march 2027" are no dates
+		const monthRegex = new RegExp(`(^| )((?<month1>${months}) (?<day1>[0-9][0-9]?)(?![0-9])|(?<day2>[0-9][0-9]?) (?<month2>${months})${WORD_END})`, 'iu')
 		results = monthRegex.exec(text)
 		foundText = results === null ? '' : results[0].trim()
 		containsYear = false
@@ -369,8 +370,8 @@ const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddG
 
 const getDayFromText = (text: string, now: Date, grammar: CompiledQuickAddGrammar) => {
 	// Only match ordinals when followed by end-of-string, time expressions, or month names
-	// This prevents matching "2nd Floor" or "13th floor" as dates
-	const matcher = new RegExp(`(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(${grammar.ordinalSuffixes}|\\.)(?=$| ${grammar.timeLeadIns}| ${grammar.months})`, 'iu')
+	// This prevents matching "2nd Floor", "13th floor" or "1. Marketing plan" as dates
+	const matcher = new RegExp(`(^| )(([1-2][0-9])|(3[01])|(0?[1-9]))(${grammar.ordinalSuffixes}|\\.)(?=$| ${grammar.timeLeadIns}| ${grammar.months}${WORD_END})`, 'iu')
 	const results = matcher.exec(text)
 	if (results === null) {
 		return {

@@ -194,6 +194,20 @@ describe('Parse Task Text', () => {
 			expect(result.text).toBe('Lorem Ipsum')
 			expect(result.date).toBeNull()
 		})
+		it('should not match a month name inside a longer word', () => {
+			for (const text of ['Buy 3 marbles', 'Order 5 decks', 'Budget march 2027', '1. Marketing plan', '2nd Augustine essay']) {
+				const result = parseTaskText(text)
+
+				expect(result.text).toBe(text)
+				expect(result.date).toBeNull()
+			}
+		})
+		it('should still match a month name followed by punctuation', () => {
+			const result = parseTaskText('Pay rent 27 jan, then relax')
+
+			expect(result?.date?.getMonth()).toBe(0)
+			expect(result?.date?.getDate()).toBe(27)
+		})
 		it('should ignore casing', () => {
 			const result = parseTaskText('Lorem Ipsum ToDay')
 
