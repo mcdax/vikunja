@@ -75,6 +75,9 @@ export function splitVariants(value: string | undefined): string[] {
 		.filter(variant => variant !== '' && !PREFIX_CHARACTERS.test(variant))
 }
 
+// A template of placeholders only ("{time}", "{amount} {unit}") would read every number as a time or a date
+const hasFixedWord = (template: string): boolean => /[\p{L}\p{N}]/u.test(template.replace(/\{\w+\}/g, ''))
+
 const byKey = <K extends string>(keys: readonly K[], read: (key: K) => string[]) =>
 	Object.fromEntries(keys.map(key => [key, read(key)])) as Record<K, string[]>
 
@@ -97,10 +100,10 @@ export function grammarFromMessages(messages: GrammarMessages): Partial<QuickAdd
 		pm: read('pm'),
 		repeatWords: byKey(REPEAT_WORDS, read),
 		templates: {
-			in: read('in'),
+			in: read('in').filter(hasFixedWord),
 			weekday: read('weekday'),
-			time: read('time'),
-			every: read('every'),
+			time: read('time').filter(hasFixedWord),
+			every: read('every').filter(hasFixedWord),
 		},
 		ignore: read('ignore'),
 	}

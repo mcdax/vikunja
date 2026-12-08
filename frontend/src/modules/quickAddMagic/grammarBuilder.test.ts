@@ -94,6 +94,21 @@ describe('Quick add magic grammar for other languages', () => {
 		})
 	})
 
+	it('drops in, time and every templates without a fixed word', () => {
+		const grammar = buildQuickAddGrammar('pl-PL', messagesFrom({
+			in: '{amount} {unit}',
+			weekday: '{weekday}',
+			time: '{time}, o {time}',
+			every: '{unit}, {amount} {unit}',
+		}))
+
+		expect(grammar.templates.in).toEqual(ENGLISH_GRAMMAR.templates.in)
+		expect(grammar.templates.weekday).toContain('{weekday}')
+		expect(grammar.templates.time).toEqual(['o {time}', ...ENGLISH_GRAMMAR.templates.time])
+		expect(grammar.templates.every).toEqual(ENGLISH_GRAMMAR.templates.every)
+		expectNothing('Buy 2 apples for 3 days', grammar)
+	})
+
 	describe('grammarFromIntl', () => {
 		it('reads long month and weekday names', () => {
 			const {months, weekdays} = grammarFromIntl('de-DE')
