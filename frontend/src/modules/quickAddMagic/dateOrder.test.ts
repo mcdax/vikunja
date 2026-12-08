@@ -44,6 +44,8 @@ describe('Numeric date order', () => {
 		['Pay 2027/05/06', [2027, 5, 6], [2027, 5, 6]],
 		['Pay 2027-05-06', [2027, 5, 6], [2027, 5, 6]],
 		['Pay 05.06.2027', [2027, 6, 5], [2027, 6, 5]],
+		['Pay 05.06.', [2027, 6, 5], [2027, 6, 5]],
+		['Pay 24.12. at 18:00', [2026, 12, 24], [2026, 12, 24]],
 	])('"%s"', (text, monthFirst, dayFirst) => {
 		expect(dateOf(text)).toEqual(monthFirst)
 		expect(dateOf(text, DAY_FIRST)).toEqual(dayFirst)
