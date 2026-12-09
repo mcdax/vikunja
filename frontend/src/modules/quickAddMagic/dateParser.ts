@@ -158,19 +158,23 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 }
 
 /**
- * A time without any word right after the date: "morgen 14:30". Not before 13:00 followed by am/pm,
- * that could be English "5:30 pm" as well as German "12:30 am Bahnhof".
+ * A time without any word right after the date: "morgen 14:30". A following am/pm may be English
+ * ("5:30 pm") or a word of the language (German "9:30 am Bahnhof"). Before noon, "am" is the same
+ * time either way, so that is read and "am" stays in the text. Other times up to 12:59 are not read.
  */
 function findBareTime(text: string, date: string, grammar: CompiledQuickAddGrammar) {
 	if (grammar.bareTime === null || date === '') {
 		return null
 	}
-	const result = new RegExp(`(?:^| )${escapeRegExp(date)} +(?<time>${grammar.bareTime})(?<ampm> +${grammar.ampm}${WORD_END})?`, 'iu').exec(text)
+	const result = new RegExp(`(?:^| )${escapeRegExp(date)} +(?<time>${grammar.bareTime})(?: +(?<ampm>${grammar.ampm})${WORD_END})?`, 'iu').exec(text)
 	if (result === null) {
 		return null
 	}
 	const [hours, minutes] = result.groups!.time.split(':').map(part => parseInt(part))
-	return result.groups!.ampm !== undefined && hours <= 12
+	const ampm = result.groups!.ampm?.toLowerCase()
+	// "12:30 am" is 0:30 in English
+	const isMorningAm = ampm !== undefined && hours < 12 && grammar.grammar.am.includes(ampm)
+	return ampm !== undefined && hours <= 12 && !isMorningAm
 		? null
 		: {text: result.groups!.time, hours, minutes}
 }

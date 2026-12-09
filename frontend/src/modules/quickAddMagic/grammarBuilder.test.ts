@@ -291,8 +291,15 @@ describe('Quick add magic grammar for other languages', () => {
 			['Termin 5. September 8:15', [2026, 9, 5, 8, 15], 'Termin'],
 			['Termin in 3 Tagen 0:00', [2026, 8, 7, 0, 0], 'Termin'],
 			['Treffen morgen 14:30 am Bahnhof', [2026, 8, 5, 14, 30], 'Treffen  am Bahnhof'],
+			// "am" before noon is the same time as English a.m.
+			['Treffen morgen 9:30 am Bahnhof', [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof'],
+			['Treffen Freitag 10:00 am Flughafen', [2026, 8, 7, 10, 0], 'Treffen  am Flughafen'],
+			['Treffen morgen 0:30 am Bahnhof', [2026, 8, 5, 0, 30], 'Treffen  am Bahnhof'],
 			// Could be English 12:30 a.m. as well
 			['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+			// English p.m. is another time
+			['Call morgen 5:30 pm', [2026, 8, 5], 'Call  5:30 pm'],
+			['Call morgen 12:30 PM', [2026, 8, 5], 'Call  12:30 PM'],
 			['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
 			['Spiel morgen 25:00', [2026, 8, 5], 'Spiel  25:00'],
 			['Spiel morgen 14:3', [2026, 8, 5], 'Spiel  14:3'],
