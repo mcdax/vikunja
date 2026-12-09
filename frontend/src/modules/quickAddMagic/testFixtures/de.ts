@@ -5,7 +5,6 @@ export const GERMAN: GrammarStrings = {
 	today: 'heute',
 	tonight: 'heute Abend, heute Nacht',
 	tomorrow: 'morgen',
-	nextMonday: 'nächsten Montag, kommenden Montag',
 	thisWeekend: 'dieses Wochenende, am Wochenende, Wochenende',
 	laterThisWeek: 'später diese Woche, später in dieser Woche',
 	laterNextWeek: 'später nächste Woche, später in der nächsten Woche',
@@ -13,7 +12,8 @@ export const GERMAN: GrammarStrings = {
 	nextMonth: 'nächsten Monat, kommenden Monat',
 	endOfMonth: 'Monatsende, Ende des Monats, zum Monatsende',
 	in: 'in {amount} {unit}',
-	weekday: 'nächsten {weekday}, kommenden {weekday}, am {weekday}, {weekday}',
+	// Not the nextMonday keyword: "nächsten Montag" on a monday is a week later, like every other weekday
+	weekday: 'nächsten {nextWeekday}, kommenden {nextWeekday}, am {weekday}, {weekday}',
 	time: 'um {time} Uhr, {time} Uhr, um {timeWithMinutes}',
 	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}',
 	units: {

@@ -61,7 +61,8 @@ export interface QuickAddGrammar {
 	templates: {
 		// {amount} {unit}
 		in: string[]
-		// {weekday}
+		// {weekday}, or {nextWeekday} which never means today: German "nächsten Mittwoch" on a
+		// wednesday is a week later, while English "next wednesday" is today
 		weekday: string[]
 		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm)
 		time: string[]

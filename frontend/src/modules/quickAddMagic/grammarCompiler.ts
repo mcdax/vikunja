@@ -175,7 +175,11 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 			amount: `[0-9]+|${indefiniteArticles}|${numbers}`,
 			unit: units,
 		}, ['amount', 'unit']),
-		weekdayTemplates: compileTemplates(grammar.templates.weekday, {weekday: weekdays}, ['weekday']),
+		weekdayTemplates: compileTemplates(
+			grammar.templates.weekday,
+			{weekday: weekdays, nextWeekday: weekdays},
+			[['weekday', 'nextWeekday']],
+		),
 		// "@" is not translatable, it has a special meaning in vue-i18n messages
 		timeTemplates: compileTemplates([...grammar.templates.time, '@ {time}'], timePlaceholders, timeRequired),
 		everyTemplates: compileTemplates(grammar.templates.every, {

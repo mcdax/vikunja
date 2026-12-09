@@ -342,7 +342,8 @@ const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddG
 	const results = grammar.weekdayTemplates === null
 		? null
 		: new RegExp(`(^| )${grammar.weekdayTemplates}($| )`, 'u').exec(text.toLowerCase())
-	const day = grammar.weekdayIndex.get(templateGroup(results?.groups, 'weekday') ?? '')
+	const nextWeekday = templateGroup(results?.groups, 'nextWeekday')
+	const day = grammar.weekdayIndex.get(templateGroup(results?.groups, 'weekday') ?? nextWeekday ?? '')
 	if (results === null || day === undefined) {
 		return {
 			foundText: null,
@@ -352,7 +353,8 @@ const getDateFromWeekday = (text: string, date: Date, grammar: CompiledQuickAddG
 
 	const currentDay: number = date.getDay()
 
-	const distance: number = (day + 7 - currentDay) % 7
+	// {nextWeekday} never means today
+	const distance: number = (day + 7 - currentDay) % 7 || (nextWeekday === undefined ? 0 : 7)
 	date.setDate(date.getDate() + distance)
 
 	// This a space at the end of the found text to not break parsing suffix strings like "at 14:00" in cases where the
