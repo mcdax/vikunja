@@ -1449,7 +1449,7 @@
 					"november": "November, Nov",
 					"december": "Dezember, Dez"
 				},
-				"datePrepositions": "am, bis, ab, bis zum",
+				"datePrepositions": "am, bis, ab, bis zum, gegen",
 				"ignore": "guten Morgen, schönen Morgen, am Morgen, gestern Morgen, jeden Morgen, diesen Morgen, frühen Morgen, nächsten Morgen, ganzen Morgen, Montag Morgen, Dienstag Morgen, Mittwoch Morgen, Donnerstag Morgen, Freitag Morgen, Samstag Morgen, Sonnabend Morgen, Sonntag Morgen"
 			}
 		}

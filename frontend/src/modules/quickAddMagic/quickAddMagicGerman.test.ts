@@ -123,8 +123,9 @@ describe('German quick add magic (de-DE.json)', () => {
 		// "am" before noon is the same time as English a.m.
 		['Treffen morgen 9:30 am Bahnhof', [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof'],
 		['Treffen Freitag 10:00 am Flughafen', [2026, 8, 7, 10, 0], 'Treffen  am Flughafen'],
-		// Could be English 12:30 a.m. or p.m.
-		['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+		// "am" is a German preposition after a time without a word, not English a.m.
+		['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5, 12, 30], 'Treffen  am Bahnhof'],
+		// Could be English p.m.
 		['Call morgen 5:30 pm', [2026, 8, 5], 'Call  5:30 pm'],
 		['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
 		// Live test A2, on a tuesday: "nächsten"/"kommenden" never mean today
@@ -142,6 +143,15 @@ describe('German quick add magic (de-DE.json)', () => {
 		['Rechnung bis morgen', [2026, 8, 5], 'Rechnung'],
 		['Abo bis Freitag kündigen', [2026, 8, 7], 'Abo  kündigen'],
 		['Treffen am Bahnhof morgen', [2026, 8, 5], 'Treffen am Bahnhof'],
+		// Review 2: prepositions right before a time
+		['Abgabe bis 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe'],
+		['Treffen ab 8 Uhr', [2026, 8, 4, 8, 0], 'Treffen'],
+		['Anruf gegen 16 Uhr', [2026, 8, 4, 16, 0], 'Anruf'],
+		['Abgabe Freitag bis 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+		['Sport morgen ab 14:30', [2026, 8, 5, 14, 30], 'Sport'],
+		['Abgabe morgen bis 12:30 am Empfang', [2026, 8, 5, 12, 30], 'Abgabe  am Empfang'],
+		['Abgabe bis um 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe bis'],
+		['Spiel gegen Bayern morgen', [2026, 8, 5], 'Spiel gegen Bayern'],
 	])('"%s"', (text, expected, expectedText) => {
 		const result = parse(text)
 		expect(result.date?.slice(0, expected.length)).toEqual(expected)
@@ -219,6 +229,9 @@ describe('German quick add magic (de-DE.json)', () => {
 		'Version 2.0 testen',
 		'Jeden Montagsbericht lesen',
 		'Abholen bis zum Ende',
+		'Impfung gegen Grippe',
+		'Preis bis 10 Euro senken',
+		'Zug ab 14:30',
 	])('finds nothing in "%s"', text => {
 		const result = parse(text)
 		expect(result.date).toBeNull()
