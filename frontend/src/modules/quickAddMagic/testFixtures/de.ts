@@ -4,6 +4,7 @@ import type {GrammarStrings} from './grammarMessages'
 export const GERMAN: GrammarStrings = {
 	today: 'heute',
 	tonight: 'heute Abend, heute Nacht',
+	thisMorning: 'heute Morgen, heute früh',
 	tomorrow: 'morgen',
 	nextMonday: 'nächsten Montag, kommenden Montag',
 	thisWeekend: 'dieses Wochenende, am Wochenende, Wochenende',
@@ -47,5 +48,5 @@ export const GERMAN: GrammarStrings = {
 	yearly: 'jährlich',
 	halfYearly: 'halbjährlich',
 	everyTwoYears: 'zweijährlich',
-	ignore: 'guten Morgen, am Morgen, heute Morgen, jeden Morgen, schönen Morgen',
+	ignore: 'guten Morgen, am Morgen, jeden Morgen, schönen Morgen',
 }

@@ -93,6 +93,12 @@ function getDateFromKeyword(keyword: QuickAddKeyword): Date {
 			taskDate.setHours(21)
 			return taskDate
 		}
+		case 'thisMorning': {
+			// A fixed time like tonight's, not the default due time which may be in the afternoon
+			const taskDate = getDateFromInterval(calculateDayInterval('today'))
+			taskDate.setHours(9, 0, 0, 0)
+			return taskDate
+		}
 		case 'nextMonth': {
 			const date: Date = new Date()
 			date.setDate(1)

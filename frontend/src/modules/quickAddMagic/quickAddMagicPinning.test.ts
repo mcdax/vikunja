@@ -53,6 +53,7 @@ describe('Quick add magic, pinned behaviour', () => {
 		['Meeting tue', [2026, 8, 4, 9, 15]],
 		['Meeting SAT at 12am', [2026, 8, 8, 0, 0]],
 		['Meeting tonight', [2026, 8, 4, 21, 0]],
+		['Meeting this morning', [2026, 8, 4, 9, 0]],
 		['Meeting end of month', [2026, 8, 31, 9, 0]],
 		['Meeting next month', [2026, 9, 1, 12, 0]],
 		['Meeting later next week', [2026, 8, 13, 12, 0]],
