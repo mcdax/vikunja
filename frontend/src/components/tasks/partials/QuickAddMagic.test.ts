@@ -55,6 +55,7 @@ describe('Quick add magic help', () => {
 		expect(items).toEqual([
 			'Today',
 			'Tonight',
+			'This morning',
 			'Tomorrow',
 			'Next monday',
 			'This weekend',

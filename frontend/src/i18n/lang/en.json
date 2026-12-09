@@ -1404,6 +1404,7 @@
       "grammar": {
         "today": "today",
         "tonight": "tonight",
+        "thisMorning": "this morning",
         "tomorrow": "tomorrow",
         "nextMonday": "next monday",
         "thisWeekend": "this weekend",

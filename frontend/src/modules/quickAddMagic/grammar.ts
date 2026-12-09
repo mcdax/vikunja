@@ -12,6 +12,7 @@ export type QuickAddUnit = typeof UNITS[number]
 export const KEYWORDS = [
 	'today',
 	'tonight',
+	'thisMorning',
 	'tomorrow',
 	'nextMonday',
 	'thisWeekend',
@@ -81,6 +82,7 @@ export const ENGLISH_GRAMMAR: QuickAddGrammar = {
 	keywords: {
 		today: ['today'],
 		tonight: ['tonight'],
+		thisMorning: ['this morning'],
 		tomorrow: ['tomorrow'],
 		nextMonday: ['next monday'],
 		thisWeekend: ['this weekend'],
