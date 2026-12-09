@@ -120,7 +120,12 @@ describe('German quick add magic (de-DE.json)', () => {
 		['Termin Freitag 17:30', [2026, 8, 7, 17, 30], 'Termin'],
 		['Termin 24.12. 14:30', [2026, 12, 24, 14, 30], 'Termin'],
 		['Treffen morgen 14:30 am Bahnhof', [2026, 8, 5, 14, 30], 'Treffen  am Bahnhof'],
+		// "am" before noon is the same time as English a.m.
+		['Treffen morgen 9:30 am Bahnhof', [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof'],
+		['Treffen Freitag 10:00 am Flughafen', [2026, 8, 7, 10, 0], 'Treffen  am Flughafen'],
+		// Could be English 12:30 a.m. or p.m.
 		['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+		['Call morgen 5:30 pm', [2026, 8, 5], 'Call  5:30 pm'],
 		['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
 		// Live test A2, on a tuesday: "nächsten"/"kommenden" never mean today
 		['Zahnarzt nächsten Dienstag', [2026, 8, 11], 'Zahnarzt'],
