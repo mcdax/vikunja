@@ -122,6 +122,13 @@ describe('Quick add magic grammar for other languages', () => {
 		expectNothing('Buy 2 apples for 3 days', grammar)
 	})
 
+	it('keeps "{timeWithMinutes}" alone, for a time right after a date', () => {
+		const grammar = buildQuickAddGrammar('pl-PL', messagesFrom({time: '{timeWithMinutes}, {time}'}))
+		expect(grammar.templates.time).toEqual(['{timeWithMinutes}', ...ENGLISH_GRAMMAR.templates.time])
+		expectDate('Call tomorrow 14:30', grammar, [2026, 8, 5, 14, 30], 'Call')
+		expectNothing('Chapter 14:30', grammar)
+	})
+
 	describe('grammarFromIntl', () => {
 		it('reads long month and weekday names', () => {
 			const {months, weekdays} = grammarFromIntl('de-DE')
@@ -241,6 +248,36 @@ describe('Quick add magic grammar for other languages', () => {
 			['Arzt next tuesday', [2026, 8, 4], 'Arzt'],
 		])('weekday on the same weekday: "%s"', (text, expected, expectedText) => {
 			expectDate(text, de, expected, expectedText)
+		})
+
+		it.each([
+			['Termin morgen 14:30', [2026, 8, 5, 14, 30], 'Termin'],
+			['Termin Freitag 17:30', [2026, 8, 7, 17, 30], 'Termin'],
+			['Termin am Freitag 8:05', [2026, 8, 7, 8, 5], 'Termin'],
+			['Termin 24.12.2026 14:30', [2026, 12, 24, 14, 30], 'Termin'],
+			['Termin 24.12.2026 14:30 Zahnarzt', [2026, 12, 24, 14, 30], 'Termin  Zahnarzt'],
+			['Termin 5. September 8:15', [2026, 9, 5, 8, 15], 'Termin'],
+			['Termin in 3 Tagen 0:00', [2026, 8, 7, 0, 0], 'Termin'],
+			['Treffen morgen 14:30 am Bahnhof', [2026, 8, 5, 14, 30], 'Treffen  am Bahnhof'],
+			// Could be English 12:30 a.m. as well
+			['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+			['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
+			['Spiel morgen 25:00', [2026, 8, 5], 'Spiel  25:00'],
+			['Spiel morgen 14:3', [2026, 8, 5], 'Spiel  14:3'],
+			['Zug morgen 14:30:15', [2026, 8, 5], 'Zug  14:30:15'],
+			// The time has to follow the date
+			['14:30 Termin morgen', [2026, 8, 5], '14:30 Termin'],
+		])('time without a word after a date: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it.each([
+			'Kapitel 14:30 lesen',
+			'Treffen 12:30 am Bahnhof',
+			'Ergebnis 3:1 eintragen',
+			'Version 2.0 testen',
+		])('reads no time without a date in "%s"', text => {
+			expectNothing(text, de)
 		})
 
 		it.each([

@@ -31,12 +31,14 @@ export interface CompiledQuickAddGrammar {
 	inTemplates: string | null
 	weekdayTemplates: string | null
 	timeTemplates: string | null
+	// A time without any word, only read right after a date. Null unless the grammar has "{timeWithMinutes}".
+	bareTime: string | null
 	everyTemplates: string | null
 	// What may follow a date in the middle of the text to mark it as a date with a time
 	timeLeadIns: string
 }
 
-const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+export const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
 export const NEVER = '(?!)'
 
@@ -125,6 +127,9 @@ export function templateGroup(groups: Record<string, string | undefined> | undef
 
 const HOURS = '[0-9][0-9]?'
 const MINUTES = ':[0-9][0-9]'
+export const BARE_TIME_TEMPLATE = '{timeWithMinutes}'
+// Strict, so "3:1" (a score) or "25:00" are no times
+const BARE_TIME = '(?<![0-9:.])(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9:.])'
 
 function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 	const numbers = formsGroup(Object.keys(grammar.numbers))
@@ -142,8 +147,10 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 		timeWithMinutes: `${HOURS}${MINUTES}`,
 	}
 	const timeRequired = [['time', 'timeWithMinutes']]
+	const hasBareTime = grammar.templates.time.includes(BARE_TIME_TEMPLATE)
+	const timeTemplates = grammar.templates.time.filter(template => template !== BARE_TIME_TEMPLATE)
 	// A word before the time ("at 5") is enough, a time without one ("17 Uhr") has to match as a whole
-	const leadIns = grammar.templates.time
+	const leadIns = timeTemplates
 		.filter(template => isValidTemplate(template, timePlaceholders, timeRequired))
 		.map(template => {
 			const leadIn = template.split(PLACEHOLDER)[0].trim()
@@ -181,13 +188,14 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 			[['weekday', 'nextWeekday']],
 		),
 		// "@" is not translatable, it has a special meaning in vue-i18n messages
-		timeTemplates: compileTemplates([...grammar.templates.time, '@ {time}'], timePlaceholders, timeRequired),
+		timeTemplates: compileTemplates([...timeTemplates, '@ {time}'], timePlaceholders, timeRequired),
+		bareTime: hasBareTime ? BARE_TIME : null,
 		everyTemplates: compileTemplates(grammar.templates.every, {
 			amount: `[0-9]+|${numbers}`,
 			unit: repeatUnits,
 			weekday: weekdays,
 		}, [['unit', 'weekday']]),
-		timeLeadIns: `(?:${[...leadIns, '@ '].join('|')})`,
+		timeLeadIns: `(?:${[...leadIns, ...(hasBareTime ? [BARE_TIME] : []), '@ '].join('|')})`,
 	}
 }
 

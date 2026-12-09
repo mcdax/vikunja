@@ -64,7 +64,8 @@ export interface QuickAddGrammar {
 		// {weekday}, or {nextWeekday} which never means today: German "nächsten Mittwoch" on a
 		// wednesday is a week later, while English "next wednesday" is today
 		weekday: string[]
-		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm)
+		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm).
+		// "{timeWithMinutes}" alone is only read right after a date ("morgen 14:30") and only as 0:00 to 23:59.
 		time: string[]
 		// {unit}, optionally {amount}, or {weekday}: "every tuesday" repeats weekly from the next tuesday
 		every: string[]

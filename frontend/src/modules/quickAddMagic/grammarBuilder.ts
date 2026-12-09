@@ -8,6 +8,7 @@ import {
 	type QuickAddDateOrder,
 	type QuickAddGrammar,
 } from './grammar'
+import {BARE_TIME_TEMPLATE} from './grammarCompiler'
 
 /**
  * Returns the translation of a key below `task.quickAddMagic.grammar`, with placeholders like `{amount}`
@@ -102,7 +103,8 @@ export function grammarFromMessages(messages: GrammarMessages): Partial<QuickAdd
 		templates: {
 			in: read('in').filter(hasFixedWord),
 			weekday: read('weekday'),
-			time: read('time').filter(hasFixedWord),
+			// "{timeWithMinutes}" alone is the one exception: the parser only reads it right after a date
+			time: read('time').filter(template => hasFixedWord(template) || template === BARE_TIME_TEMPLATE),
 			every: read('every').filter(hasFixedWord),
 		},
 		ignore: read('ignore'),

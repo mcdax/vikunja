@@ -4,6 +4,7 @@ import {replaceAll} from '@/helpers/replaceAll'
 import type {QuickAddGrammar, QuickAddKeyword} from './grammar'
 import {
 	compileGrammar,
+	escapeRegExp,
 	parseAmount,
 	templateGroup,
 	WORD_END,
@@ -134,7 +135,8 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 	parsed = getDateFromText(text, now, grammar)
 
 	if (parsed.date === null) {
-		const time = addTimeToDate(text, new Date(now), parsed.foundText, compiled)
+		// Only a time, no date
+		const time = addTimeToDate(text, new Date(now), parsed.foundText, compiled, false, false)
 
 		if (time.date !== null && +now !== +time.date) {
 			return time
@@ -149,14 +151,53 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 	return addTimeToDate(text, parsed.date, parsed.foundText, compiled, true)
 }
 
+/**
+ * A time without any word right after the date: "morgen 14:30". Not before 13:00 followed by am/pm,
+ * that could be English "5:30 pm" as well as German "12:30 am Bahnhof".
+ */
+function findBareTime(text: string, date: string, grammar: CompiledQuickAddGrammar) {
+	if (grammar.bareTime === null || date === '') {
+		return null
+	}
+	const result = new RegExp(`(?:^| )${escapeRegExp(date)} +(?<time>${grammar.bareTime})(?<ampm> +${grammar.ampm}${WORD_END})?`, 'iu').exec(text)
+	if (result === null) {
+		return null
+	}
+	const [hours, minutes] = result.groups!.time.split(':').map(part => parseInt(part))
+	return result.groups!.ampm !== undefined && hours <= 12
+		? null
+		: {text: result.groups!.time, hours, minutes}
+}
+
+function readTime(results: RegExpExecArray, grammar: CompiledQuickAddGrammar): {hours: number, minutes: number} {
+	const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
+	const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
+	const parts = time.split(':')
+	let hours = parseInt(parts[0])
+	let minutes = 0
+	if (ampm !== undefined && grammar.grammar.pm.includes(ampm)) {
+		if (hours !== 12) {
+			hours += 12
+		}
+	} else if (ampm !== undefined && grammar.grammar.am.includes(ampm) && hours === 12) {
+		hours = 0
+	}
+	if (parts.length > 1) {
+		minutes = parseInt(parts[1])
+	}
+	return {hours, minutes}
+}
+
 const addTimeToDate = (
 	text: string,
 	date: Date,
 	previousMatch: string | null,
 	grammar: CompiledQuickAddGrammar,
 	useDefaultTime = false,
+	isDate = true,
 ): dateParseResult => {
 	previousMatch = previousMatch?.trim() || ''
+	const bareTime = isDate ? findBareTime(text, previousMatch, grammar) : null
 	text = replaceAll(text, previousMatch, '')
 	if (previousMatch === null) {
 		return {
@@ -167,27 +208,9 @@ const addTimeToDate = (
 
 	const results = grammar.timeTemplates === null ? null : new RegExp(` ${grammar.timeTemplates}`, 'iu').exec(text)
 
-	if (results !== null) {
-		const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
-		const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
-		const parts = time.split(':')
-		let hours = parseInt(parts[0])
-		let minutes = 0
-		if (ampm !== undefined && grammar.grammar.pm.includes(ampm)) {
-			if (hours !== 12) {
-				hours += 12
-			}
-		} else if (ampm !== undefined && grammar.grammar.am.includes(ampm) && hours === 12) {
-			hours = 0
-		}
-		if (parts.length > 1) {
-			minutes = parseInt(parts[1])
-		}
-
-		date.setHours(hours)
-		date.setMinutes(minutes)
-		date.setSeconds(0)
-		date.setMilliseconds(0)
+	const time = results !== null ? readTime(results, grammar) : bareTime
+	if (time !== null) {
+		date.setHours(time.hours, time.minutes, 0, 0)
 	} else if (useDefaultTime) {
 		// Only a configured default applies, otherwise the time stays as parsed
 		const defaultTime = getUserDefaultTimeParts()
@@ -196,7 +219,9 @@ const addTimeToDate = (
 		}
 	}
 
-	const replace = results !== null ? results[0] : previousMatch
+	const replace = results !== null
+		? results[0]
+		: bareTime === null ? previousMatch : ` ${bareTime.text}`
 	return {
 		newText: replaceAll(text, replace, '').trim(),
 		date,
