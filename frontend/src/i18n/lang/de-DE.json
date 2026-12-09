@@ -1343,11 +1343,11 @@
 			"title": "Quick Add Magic",
 			"intro": "Beim Erstellen einer Aufgabe kannst du spezielle Schlüsselwörter verwenden, um Attribute direkt zu der neu erstellten Aufgabe hinzuzufügen. Dadurch können häufig verwendete Attribute schneller zu Aufgaben hinzugefügt werden.",
 			"multiple": "Du kannst das mehrmals benutzen.",
-			"label1": "Um ein Label hinzuzufügen, gibt einfach den Name mit einem vorangestellten {prefix} ein.",
+			"label1": "Um ein Label hinzuzufügen, gib einfach den Name mit einem vorangestellten {prefix} ein.",
 			"label2": "Vikunja prüft zuerst, ob das Label bereits vorhanden ist und erstellt es, falls nicht.",
 			"label3": "Um Leerzeichen zu verwenden, füge einfach ein \" oder ' um den Namen des Labels hinzu.",
 			"label4": "Zum Beispiel: {prefix}\"Label mit Leerzeichen\".",
-			"priority1": "Um die Priorität einer Aufgabe zu setzen, gibt eine Zahl zwischen 1 und 5 mit einem vorangestellten {prefix} ein.",
+			"priority1": "Um die Priorität einer Aufgabe zu setzen, gib eine Zahl zwischen 1 und 5 mit einem vorangestellten {prefix} ein.",
 			"priority2": "Je höher die Zahl, desto höher die Priorität.",
 			"assignees": "Um die Aufgabe direkt jemandem zuzuweisen, füge vor dem Anmeldenamen der Person ein {prefix} Zeichen ein.",
 			"project1": "Um ein Projekt für die Aufgabe festzulegen, gib seinen Namen mit einem vorangestellten {prefix} ein.",
@@ -1357,11 +1357,12 @@
 			"dateAndTime": "Datum und Uhrzeit",
 			"date": "Jedes Datum wird als Enddatum der neuen Aufgabe verwendet. Du kannst Daten in jedem dieser Formate verwenden:",
 			"dateWeekday": "jeder Wochentag, wird das nächste Datum mit diesem Tag verwenden",
-			"dateCurrentYear": "wird das laufende Jahr nutzen",
+			"dateCurrentYear": "nimmt das nächste solche Datum, notfalls im nächsten Jahr",
 			"dateNth": "wird den {day}. des aktuellen Monats verwenden",
 			"dateTime": "Kombiniere eines der Datumsformate mit \"{time}\" (oder {timePM}), um eine Zeit festzulegen.",
 			"repeats": "Wiederholende Aufgaben",
 			"repeatsDescription": "Um eine Aufgabe als Wiederholung in einem Intervall festzulegen, füge einfach '{suffix}' dem Aufgabentext hinzu. Der Betrag muss eine Zahl sein und kann weggelassen werden, um nur den Typ zu verwenden (siehe Beispiele).",
+			"repeatsLimits": "Eine Aufgabe kann sich jeden Monat wiederholen, aber nicht alle paar Monate oder Jahre. Diese Wörter bleiben im Titel stehen.",
 			"englishAlwaysWorks": "Englische Ausdrücke wie „tomorrow“ oder „every week“ funktionieren in jeder Sprache.",
 			"quotes": "Soll ein Titel genau so bleiben, wie du ihn eingegeben hast, setze ihn in Anführungszeichen.",
 			"examples": {
@@ -1381,10 +1382,10 @@
 				"everyMonth": "jeden Monat"
 			},
 			"grammar": {
-				"today": "heute, heute Morgen",
+				"today": "heute",
+				"thisMorning": "heute Morgen, heute früh",
 				"tonight": "heute Abend, heute Nacht",
 				"tomorrow": "morgen",
-				"nextMonday": "nächsten Montag, kommenden Montag, am nächsten Montag, am kommenden Montag",
 				"thisWeekend": "dieses Wochenende, am Wochenende, kommendes Wochenende",
 				"laterThisWeek": "später diese Woche, später in dieser Woche",
 				"laterNextWeek": "später nächste Woche, später in der nächsten Woche",
@@ -1392,9 +1393,9 @@
 				"nextMonth": "nächsten Monat, kommenden Monat, im nächsten Monat",
 				"endOfMonth": "Monatsende, Ende des Monats, zum Monatsende, am Monatsende, Ende Monat",
 				"in": "in {amount} {unit}",
-				"weekday": "nächsten {weekday}, kommenden {weekday}, am nächsten {weekday}, am kommenden {weekday}, diesen {weekday}, am {weekday}, {weekday}",
-				"time": "um {time} Uhr, {time} Uhr, um {timeWithMinutes}",
-				"every": "alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}",
+				"weekday": "nächsten {nextWeekday}, kommenden {nextWeekday}, am nächsten {nextWeekday}, am kommenden {nextWeekday}, diesen {weekday}, am {weekday}, {weekday}",
+				"time": "um {time} Uhr, {time} Uhr, um {timeWithMinutes}, {timeWithMinutes}",
+				"every": "alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}, jeden {weekday}",
 				"units": {
 					"minute": "Minute, Minuten",
 					"hour": "Stunde, Stunden",
@@ -1448,6 +1449,7 @@
 					"november": "November, Nov",
 					"december": "Dezember, Dez"
 				},
+				"datePrepositions": "am, bis, ab, bis zum",
 				"ignore": "guten Morgen, schönen Morgen, am Morgen, gestern Morgen, jeden Morgen, diesen Morgen, frühen Morgen, nächsten Morgen, ganzen Morgen, Montag Morgen, Dienstag Morgen, Mittwoch Morgen, Donnerstag Morgen, Freitag Morgen, Samstag Morgen, Sonnabend Morgen, Sonntag Morgen"
 			}
 		}

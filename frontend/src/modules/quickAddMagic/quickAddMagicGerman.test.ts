@@ -71,7 +71,8 @@ describe('German quick add magic (de-DE.json)', () => {
 
 	it.each([
 		['Zahnarzt heute', [2026, 8, 4], 'Zahnarzt'],
-		['Zahnarzt heute Morgen', [2026, 8, 4], 'Zahnarzt'],
+		['Zahnarzt heute Morgen', [2026, 8, 4, 9, 0], 'Zahnarzt'],
+		['Zahnarzt heute früh', [2026, 8, 4, 9, 0], 'Zahnarzt'],
 		['Zahnarzt heute Abend', [2026, 8, 4, 21, 0], 'Zahnarzt'],
 		['Zahnarzt Heute Nacht', [2026, 8, 4, 21, 0], 'Zahnarzt'],
 		['Zahnarzt morgen', [2026, 8, 5], 'Zahnarzt'],
@@ -114,6 +115,28 @@ describe('German quick add magic (de-DE.json)', () => {
 		['Rechnung um 15 Uhr', [2026, 8, 4, 15, 0], 'Rechnung'],
 		// "am" is a preposition, not the English am
 		['Treffen um 12:30 am Bahnhof', [2026, 8, 4, 12, 30], 'Treffen am Bahnhof'],
+		// Live test A1: a time without "um" right after a date
+		['Termin morgen 14:30', [2026, 8, 5, 14, 30], 'Termin'],
+		['Termin Freitag 17:30', [2026, 8, 7, 17, 30], 'Termin'],
+		['Termin 24.12. 14:30', [2026, 12, 24, 14, 30], 'Termin'],
+		['Treffen morgen 14:30 am Bahnhof', [2026, 8, 5, 14, 30], 'Treffen  am Bahnhof'],
+		['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+		['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
+		// Live test A2, on a tuesday: "nächsten"/"kommenden" never mean today
+		['Zahnarzt nächsten Dienstag', [2026, 8, 11], 'Zahnarzt'],
+		['Zahnarzt am nächsten Dienstag', [2026, 8, 11], 'Zahnarzt'],
+		['Zahnarzt kommenden Dienstag um 8 Uhr', [2026, 8, 11, 8, 0], 'Zahnarzt'],
+		['Zahnarzt Dienstag', [2026, 8, 4], 'Zahnarzt'],
+		['Zahnarzt diesen Dienstag', [2026, 8, 4], 'Zahnarzt'],
+		['Zahnarzt next tuesday', [2026, 8, 4], 'Zahnarzt'],
+		// Live test A4: prepositions right before a date
+		['Abgabe bis Freitag', [2026, 8, 7], 'Abgabe'],
+		['Feier am 24.12. um 18 Uhr', [2026, 12, 24, 18, 0], 'Feier'],
+		['Zahlen am 5.', [2026, 8, 5], 'Zahlen'],
+		['Bericht bis zum Monatsende', [2026, 8, 31], 'Bericht'],
+		['Rechnung bis morgen', [2026, 8, 5], 'Rechnung'],
+		['Abo bis Freitag kündigen', [2026, 8, 7], 'Abo  kündigen'],
+		['Treffen am Bahnhof morgen', [2026, 8, 5], 'Treffen am Bahnhof'],
 	])('"%s"', (text, expected, expectedText) => {
 		const result = parse(text)
 		expect(result.date?.slice(0, expected.length)).toEqual(expected)
@@ -122,22 +145,39 @@ describe('German quick add magic (de-DE.json)', () => {
 
 	it.each([
 		['Blumen gießen alle 2 Wochen', {amount: 2, type: REPEAT_TYPES.Weeks}],
-		['Blumen gießen alle zwei Monate', {amount: 2, type: REPEAT_TYPES.Months}],
 		['Blumen gießen alle 4 Stunden', {amount: 4, type: REPEAT_TYPES.Hours}],
 		['Blumen gießen jeden Tag', {amount: 1, type: REPEAT_TYPES.Days}],
 		['Blumen gießen jede Woche', {amount: 1, type: REPEAT_TYPES.Weeks}],
 		['Blumen gießen jeden Monat', {amount: 1, type: REPEAT_TYPES.Months}],
-		['Blumen gießen jedes Jahr', {amount: 1, type: REPEAT_TYPES.Years}],
 		['Blumen gießen täglich', {amount: 1, type: REPEAT_TYPES.Days}],
 		['Blumen gießen wöchentlich', {amount: 1, type: REPEAT_TYPES.Weeks}],
 		['Blumen gießen monatlich', {amount: 1, type: REPEAT_TYPES.Months}],
-		['Blumen gießen jährlich', {amount: 1, type: REPEAT_TYPES.Years}],
 		['Blumen gießen stündlich', {amount: 1, type: REPEAT_TYPES.Hours}],
-		['Blumen gießen halbjährlich', {amount: 6, type: REPEAT_TYPES.Months}],
-	])('repeats "%s"', (text, expected) => {
+		// Live test B1: a task can't store these, so the words stay in the title
+		['Blumen gießen alle zwei Monate', {amount: 2, type: REPEAT_TYPES.Months}, 'Blumen gießen alle zwei Monate'],
+		['Blumen gießen alle 3 Monate', {amount: 3, type: REPEAT_TYPES.Months}, 'Blumen gießen alle 3 Monate'],
+		['Blumen gießen jedes Jahr', {amount: 1, type: REPEAT_TYPES.Years}, 'Blumen gießen jedes Jahr'],
+		['Blumen gießen jährlich', {amount: 1, type: REPEAT_TYPES.Years}, 'Blumen gießen jährlich'],
+		['Blumen gießen halbjährlich', {amount: 6, type: REPEAT_TYPES.Months}, 'Blumen gießen halbjährlich'],
+		['Blumen gießen zweijährlich', {amount: 2, type: REPEAT_TYPES.Years}, 'Blumen gießen zweijährlich'],
+		['Blumen gießen alle 2 Jahre', {amount: 2, type: REPEAT_TYPES.Years}, 'Blumen gießen alle 2 Jahre'],
+	])('repeats "%s"', (text, expected, expectedText = 'Blumen gießen') => {
 		const result = parse(text)
 		expect(result.repeats).toEqual(expected)
-		expect(result.text).toBe('Blumen gießen')
+		expect(result.text).toBe(expectedText)
+	})
+
+	// Live test A3: "jeden Dienstag" repeats weekly from that weekday (on a tuesday: today)
+	it.each([
+		['Müll rausbringen jeden Dienstag um 7 Uhr', [2026, 8, 4, 7, 0], 'Müll rausbringen'],
+		['Müll rausbringen jeden Montag', [2026, 8, 10], 'Müll rausbringen'],
+		['Jeden Freitag 17:30 Sport', [2026, 8, 7, 17, 30], 'Sport'],
+		['Blumen gießen alle 2 Wochen ab Montag', [2026, 8, 10], 'Blumen gießen'],
+	])('repeats weekly on a weekday: "%s"', (text, expected, expectedText) => {
+		const result = parse(text)
+		expect(result.repeats).toEqual({amount: text.includes('2 Wochen') ? 2 : 1, type: REPEAT_TYPES.Weeks})
+		expect(result.date?.slice(0, expected.length)).toEqual(expected)
+		expect(result.text).toBe(expectedText)
 	})
 
 	it.each([
@@ -168,6 +208,12 @@ describe('German quick add magic (de-DE.json)', () => {
 		'Urlaub März 2027',
 		'Sonntagsbraten vorbereiten',
 		'Tagesplanung machen',
+		'Kapitel 14:30 lesen',
+		'Treffen 12:30 am Bahnhof',
+		'Ergebnis 3:1 eintragen',
+		'Version 2.0 testen',
+		'Jeden Montagsbericht lesen',
+		'Abholen bis zum Ende',
 	])('finds nothing in "%s"', text => {
 		const result = parse(text)
 		expect(result.date).toBeNull()
@@ -196,8 +242,8 @@ describe('German quick add magic (de-DE.json)', () => {
 		expect(items).toEqual([
 			'Heute',
 			'Heute Abend',
+			'Heute Morgen',
 			'Morgen',
-			'Nächsten Montag',
 			'Dieses Wochenende',
 			'Später diese Woche',
 			'Später nächste Woche',
@@ -210,7 +256,7 @@ describe('German quick add magic (de-DE.json)', () => {
 			'17/02/2021',
 			'2021-02-17',
 			'17.02.2021',
-			'17. Februar (wird das laufende Jahr nutzen)',
+			'17. Februar (nimmt das nächste solche Datum, notfalls im nächsten Jahr)',
 			'17. (wird den 17. des aktuellen Monats verwenden)',
 			'Jeden Tag',
 			'Alle 3 Tage',
@@ -222,5 +268,8 @@ describe('German quick add magic (de-DE.json)', () => {
 		expect(wrapper.text()).toContain('(oder 17 Uhr)')
 		expect(wrapper.text()).toContain('alle {amount} {type}')
 		expect(wrapper.text()).toContain('Englische Ausdrücke')
+		expect(wrapper.text()).toContain('Um ein Label hinzuzufügen, gib einfach')
+		expect(wrapper.text()).not.toContain('gibt einfach')
+		expect(wrapper.text()).toContain('nicht alle paar Monate oder Jahre')
 	})
 })
