@@ -169,6 +169,13 @@ function findBareTime(text: string, date: string, grammar: CompiledQuickAddGramm
 		: {text: result.groups!.time, hours, minutes}
 }
 
+// "bis Freitag": the preposition right before the date goes with it
+function removePreposition(text: string, date: string, grammar: CompiledQuickAddGrammar): string {
+	return date === ''
+		? text
+		: text.replace(new RegExp(`(^| )${grammar.datePrepositions} (?=${escapeRegExp(date)}${WORD_END})`, 'iu'), '$1')
+}
+
 function readTime(results: RegExpExecArray, grammar: CompiledQuickAddGrammar): {hours: number, minutes: number} {
 	const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
 	const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
@@ -197,6 +204,9 @@ const addTimeToDate = (
 	isDate = true,
 ): dateParseResult => {
 	previousMatch = previousMatch?.trim() || ''
+	if (isDate) {
+		text = removePreposition(text, previousMatch, grammar)
+	}
 	const bareTime = isDate ? findBareTime(text, previousMatch, grammar) : null
 	text = replaceAll(text, previousMatch, '')
 	if (previousMatch === null) {

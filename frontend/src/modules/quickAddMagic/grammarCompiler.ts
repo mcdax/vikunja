@@ -12,6 +12,7 @@ export interface CompiledQuickAddGrammar {
 	grammar: QuickAddGrammar
 	keywords: {keyword: QuickAddKeyword, forms: string}[]
 	ignore: string
+	datePrepositions: string
 	// Regex group of every month name, longest first
 	months: string
 	monthIndex: Map<string, number>
@@ -164,6 +165,7 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 		grammar,
 		keywords: KEYWORDS.map(keyword => ({keyword, forms: formsGroup(grammar.keywords[keyword])})),
 		ignore: formsGroup(grammar.ignore),
+		datePrepositions: formsGroup(grammar.datePrepositions),
 		months: formsGroup(grammar.months.flat()),
 		monthIndex: indexOf(grammar.months.map((forms, i) => [forms, i])),
 		weekdays,

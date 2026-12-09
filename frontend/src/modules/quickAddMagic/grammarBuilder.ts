@@ -107,6 +107,7 @@ export function grammarFromMessages(messages: GrammarMessages): Partial<QuickAdd
 			time: read('time').filter(template => hasFixedWord(template) || template === BARE_TIME_TEMPLATE),
 			every: read('every').filter(hasFixedWord),
 		},
+		datePrepositions: read('datePrepositions'),
 		ignore: read('ignore'),
 	}
 }
@@ -245,6 +246,7 @@ export function mergeGrammars(primary: Partial<QuickAddGrammar>, fallback: Quick
 		pm,
 		repeatWords: mergeKeyed(primary.repeatWords, fallback.repeatWords, true),
 		templates: mergeKeyed(primary.templates, fallback.templates, false),
+		datePrepositions: unique(primary.datePrepositions, fallback.datePrepositions),
 		ignore: unique(primary.ignore, fallback.ignore),
 		dateOrder: primary.dateOrder ?? fallback.dateOrder,
 	}

@@ -70,6 +70,8 @@ export interface QuickAddGrammar {
 		// {unit}, optionally {amount}, or {weekday}: "every tuesday" repeats weekly from the next tuesday
 		every: string[]
 	}
+	// Words right before a date that go with it, like "by" in "Pay rent by friday"
+	datePrepositions: string[]
 	// Phrases which contain a keyword but are no date, like German "guten Morgen"
 	ignore: string[]
 	dateOrder: QuickAddDateOrder
@@ -159,6 +161,7 @@ export const ENGLISH_GRAMMAR: QuickAddGrammar = {
 			'each {weekday}',
 		],
 	},
+	datePrepositions: ['on', 'by'],
 	// Contains no keyword, only shows translators what this is for
 	ignore: ['good morning'],
 	dateOrder: 'MDY',

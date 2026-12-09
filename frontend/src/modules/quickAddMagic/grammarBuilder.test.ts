@@ -251,6 +251,34 @@ describe('Quick add magic grammar for other languages', () => {
 		})
 
 		it.each([
+			['Abgabe bis Freitag', [2026, 8, 7], 'Abgabe'],
+			['Rechnung bis morgen', [2026, 8, 5], 'Rechnung'],
+			['Ab morgen Sport', [2026, 8, 5], 'Sport'],
+			['Feier am 24.12.2026 um 18 Uhr', [2026, 12, 24, 18, 0], 'Feier'],
+			['Zahlen am 5.', [2026, 8, 5], 'Zahlen'],
+			['Urlaub ab 5. September', [2026, 9, 5], 'Urlaub'],
+			['Bericht bis zum 24.12.2026', [2026, 12, 24], 'Bericht'],
+			['Bericht bis zum Monatsende', [2026, 8, 31], 'Bericht'],
+			['Bericht bis in 3 Tagen', [2026, 8, 7, 9, 15], 'Bericht'],
+			['Treffen am Bahnhof morgen', [2026, 8, 5], 'Treffen am Bahnhof'],
+			['Grab morgen pflegen', [2026, 8, 5], 'Grab  pflegen'],
+			['Abo bis Freitag kündigen', [2026, 8, 7], 'Abo  kündigen'],
+		])('preposition before a date: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it('keeps a preposition before a time only', () => {
+			expectDate('Treffen ab 8 Uhr', de, [2026, 8, 4, 8, 0], 'Treffen ab')
+		})
+
+		it('removes the preposition with a repeat and a date', () => {
+			const result = parse('Gießen alle 2 Wochen ab Montag', de)
+			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
+			expect(result.date?.slice(0, 3)).toEqual([2026, 8, 10])
+			expect(result.text).toBe('Gießen')
+		})
+
+		it.each([
 			['Termin morgen 14:30', [2026, 8, 5, 14, 30], 'Termin'],
 			['Termin Freitag 17:30', [2026, 8, 7, 17, 30], 'Termin'],
 			['Termin am Freitag 8:05', [2026, 8, 7, 8, 5], 'Termin'],
@@ -293,7 +321,7 @@ describe('Quick add magic grammar for other languages', () => {
 			const result = parse('Gießen alle 2 Wochen ab morgen um 8 Uhr', de)
 			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
 			expect(result.date).toEqual([2026, 8, 5, 8, 0])
-			expect(result.text).toBe('Gießen ab')
+			expect(result.text).toBe('Gießen')
 		})
 
 		it.each([
@@ -339,6 +367,7 @@ describe('Quick add magic grammar for other languages', () => {
 			['Rapport la semaine prochaine', [2026, 8, 11], 'Rapport'],
 			['Rapport fin du mois', [2026, 8, 31], 'Rapport'],
 			['Rapport 1er à 8h', [2026, 9, 1, 8, 0], 'Rapport'],
+			['Rapport pour le 17 février', [2027, 2, 17], 'Rapport'],
 		])('"%s"', (text, expected, expectedText) => {
 			expectDate(text, fr, expected, expectedText)
 		})

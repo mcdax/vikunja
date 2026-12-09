@@ -27,6 +27,7 @@ export const FRENCH: GrammarStrings = {
 	},
 	indefiniteArticles: 'un, une',
 	ordinalSuffixes: 'er',
+	datePrepositions: 'le, pour le',
 	daily: 'quotidiennement',
 	weekly: 'hebdomadaire',
 }
