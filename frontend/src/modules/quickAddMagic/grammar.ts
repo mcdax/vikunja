@@ -66,7 +66,7 @@ export interface QuickAddGrammar {
 		weekday: string[]
 		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm)
 		time: string[]
-		// {unit}, optionally {amount}
+		// {unit}, optionally {amount}, or {weekday}: "every tuesday" repeats weekly from the next tuesday
 		every: string[]
 	}
 	// Phrases which contain a keyword but are no date, like German "guten Morgen"
@@ -152,8 +152,10 @@ export const ENGLISH_GRAMMAR: QuickAddGrammar = {
 		every: [
 			'every {amount} {unit}',
 			'every {unit}',
+			'every {weekday}',
 			'each {amount} {unit}',
 			'each {unit}',
+			'each {weekday}',
 		],
 	},
 	// Contains no keyword, only shows translators what this is for

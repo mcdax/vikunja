@@ -15,7 +15,7 @@ export const GERMAN: GrammarStrings = {
 	// Not the nextMonday keyword: "nächsten Montag" on a monday is a week later, like every other weekday
 	weekday: 'nächsten {nextWeekday}, kommenden {nextWeekday}, am {weekday}, {weekday}',
 	time: 'um {time} Uhr, {time} Uhr, um {timeWithMinutes}',
-	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}',
+	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}, jeden {weekday}',
 	units: {
 		minute: 'Minute, Minuten',
 		hour: 'Stunde, Stunden',
