@@ -295,8 +295,9 @@ describe('Quick add magic grammar for other languages', () => {
 			['Treffen morgen 9:30 am Bahnhof', [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof'],
 			['Treffen Freitag 10:00 am Flughafen', [2026, 8, 7, 10, 0], 'Treffen  am Flughafen'],
 			['Treffen morgen 0:30 am Bahnhof', [2026, 8, 5, 0, 30], 'Treffen  am Bahnhof'],
-			// Could be English 12:30 a.m. as well
-			['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5], 'Treffen  12:30 am Bahnhof'],
+			// German lists "am" as a preposition, so it is no English a.m. after a time without a word
+			['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5, 12, 30], 'Treffen  am Bahnhof'],
+			['Treffen morgen 12:00 am Bahnhof', [2026, 8, 5, 12, 0], 'Treffen  am Bahnhof'],
 			// English p.m. is another time
 			['Call morgen 5:30 pm', [2026, 8, 5], 'Call  5:30 pm'],
 			['Call morgen 12:30 PM', [2026, 8, 5], 'Call  12:30 PM'],
@@ -308,6 +309,12 @@ describe('Quick add magic grammar for other languages', () => {
 			['14:30 Termin morgen', [2026, 8, 5], '14:30 Termin'],
 		])('time without a word after a date: "%s"', (text, expected, expectedText) => {
 			expectDate(text, de, expected, expectedText)
+		})
+
+		it('reads "12:30 am" as English when the language has no preposition "am"', () => {
+			const withoutAm = buildQuickAddGrammar('de-DE', messagesFrom({...GERMAN, datePrepositions: 'bis, ab, bis zum'}))
+			expectDate('Treffen morgen 12:30 am Bahnhof', withoutAm, [2026, 8, 5], 'Treffen  12:30 am Bahnhof')
+			expectDate('Treffen morgen 9:30 am Bahnhof', withoutAm, [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof')
 		})
 
 		it.each([
@@ -451,6 +458,8 @@ describe('Quick add magic grammar for other languages', () => {
 			'next weekend',
 			'Lorem Ipsum todays',
 			'2nd Floor tomorrow',
+			'Call tomorrow at 12:30 am',
+			'Call tomorrow at 12 am',
 		])('"%s" parses the same as with English only', text => {
 			const english = parse(text)
 			// Only the order of "9/11" is meant to change with the language

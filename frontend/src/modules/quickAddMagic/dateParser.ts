@@ -159,8 +159,10 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 
 /**
  * A time without any word right after the date: "morgen 14:30". A following am/pm may be English
- * ("5:30 pm") or a word of the language (German "9:30 am Bahnhof"). Before noon, "am" is the same
- * time either way, so that is read and "am" stays in the text. Other times up to 12:59 are not read.
+ * ("5:30 pm") or a word of the language (German "12:30 am Bahnhof"). Only the language's own
+ * template reads a time without a word, English has none. So when the language lists the word as a
+ * preposition, it is that word and stays in the text. Otherwise "am" before noon is the same time
+ * either way and is read, other times up to 12:59 are not.
  */
 function findBareTime(text: string, date: string, grammar: CompiledQuickAddGrammar) {
 	if (grammar.bareTime === null || date === '') {
@@ -172,9 +174,10 @@ function findBareTime(text: string, date: string, grammar: CompiledQuickAddGramm
 	}
 	const [hours, minutes] = result.groups!.time.split(':').map(part => parseInt(part))
 	const ampm = result.groups!.ampm?.toLowerCase()
+	const isLanguageWord = ampm !== undefined && grammar.grammar.datePrepositions.includes(ampm)
 	// "12:30 am" is 0:30 in English
 	const isMorningAm = ampm !== undefined && hours < 12 && grammar.grammar.am.includes(ampm)
-	return ampm !== undefined && hours <= 12 && !isMorningAm
+	return ampm !== undefined && hours <= 12 && !isLanguageWord && !isMorningAm
 		? null
 		: {text: result.groups!.time, hours, minutes}
 }
