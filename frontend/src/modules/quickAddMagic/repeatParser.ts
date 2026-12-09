@@ -1,9 +1,7 @@
 import {REPEAT_TYPES, type IRepeatType} from '@/types/IRepeatAfter'
 import type {repeatParsedResult} from './types'
 import type {QuickAddGrammar, QuickAddRepeatWord, QuickAddUnit} from './grammar'
-import {compileGrammar, parseAmount, templateGroup} from './grammarCompiler'
-
-const NEVER = '(?!)'
+import {compileGrammar, NEVER, parseAmount, templateGroup} from './grammarCompiler'
 
 const UNIT_REPEAT_TYPES: Record<QuickAddUnit, IRepeatType> = {
 	minute: REPEAT_TYPES.Minutes,
@@ -27,7 +25,7 @@ const REPEAT_WORD_INTERVALS: Record<QuickAddRepeatWord, {amount: number, type: I
 export const getRepeats = (text: string, grammar?: QuickAddGrammar): repeatParsedResult => {
 	const compiled = compileGrammar(grammar)
 	const every = compiled.everyTemplates ?? NEVER
-	const regex = new RegExp(`(^| )((?<every>${every})|(?<word>${compiled.repeatWords}))($| )`, 'i')
+	const regex = new RegExp(`(^| )((?<every>${every})|(?<word>${compiled.repeatWords}))($| )`, 'iu')
 	const results = regex.exec(text)
 	if (results === null) {
 		return {

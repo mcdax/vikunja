@@ -60,11 +60,13 @@ export interface QuickAddGrammar {
 		in: string[]
 		// {weekday}
 		weekday: string[]
-		// {time}
+		// {time} ("5", "5:30", "5pm") or {timeWithMinutes} (only "5:30", never am/pm)
 		time: string[]
 		// {unit}, optionally {amount}
 		every: string[]
 	}
+	// Phrases which contain a keyword but are no date, like German "guten Morgen"
+	ignore: string[]
 }
 
 export const ENGLISH_GRAMMAR: QuickAddGrammar = {
@@ -149,4 +151,6 @@ export const ENGLISH_GRAMMAR: QuickAddGrammar = {
 			'each {unit}',
 		],
 	},
+	// Contains no keyword, only shows translators what this is for
+	ignore: ['good morning'],
 }
