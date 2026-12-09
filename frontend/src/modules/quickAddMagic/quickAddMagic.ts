@@ -5,6 +5,7 @@ import {getItemsFromPrefix, getLabelsFromPrefix, getProjectFromPrefix} from './p
 import {getPriority} from './priorityParser'
 import {getRepeats} from './repeatParser'
 import {cleanupItemText, cleanupResult} from './textCleanup'
+import {isStorableRepeat} from '@/helpers/time/period'
 import type {ParsedTaskText} from './types'
 
 /**
@@ -55,7 +56,10 @@ export const parseTaskText = (
 	result.assignees = getItemsFromPrefix(result.text, prefixes.assignee)
 
 	const {textWithoutMatched, repeats} = getRepeats(result.text, grammar)
-	result.text = textWithoutMatched
+	// A task can't store every few months or years. Keep those words in the title so nothing is lost silently.
+	if (repeats === null || isStorableRepeat(repeats)) {
+		result.text = textWithoutMatched
+	}
 	result.repeats = repeats
 
 	const {newText, date} = parseDate(result.text, now, grammar)

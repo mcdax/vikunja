@@ -204,16 +204,18 @@ describe('Quick add magic grammar for other languages', () => {
 			['Gießen jeden Tag', {amount: 1, type: REPEAT_TYPES.Days}],
 			['Gießen jede Woche', {amount: 1, type: REPEAT_TYPES.Weeks}],
 			['Gießen jeden Monat', {amount: 1, type: REPEAT_TYPES.Months}],
-			['Gießen jedes Jahr', {amount: 1, type: REPEAT_TYPES.Years}],
+			['Gießen jedes Jahr', {amount: 1, type: REPEAT_TYPES.Years}, 'Gießen jedes Jahr'],
 			['Gießen jede Stunde', {amount: 1, type: REPEAT_TYPES.Hours}],
 			['Gießen täglich', {amount: 1, type: REPEAT_TYPES.Days}],
 			['Gießen Wöchentlich', {amount: 1, type: REPEAT_TYPES.Weeks}],
-			['Gießen halbjährlich', {amount: 6, type: REPEAT_TYPES.Months}],
-			['Gießen zweijährlich', {amount: 2, type: REPEAT_TYPES.Years}],
-		])('repeats "%s"', (text, expected) => {
+			// A task can't store these repeats, so they stay in the title
+			['Gießen halbjährlich', {amount: 6, type: REPEAT_TYPES.Months}, 'Gießen halbjährlich'],
+			['Gießen zweijährlich', {amount: 2, type: REPEAT_TYPES.Years}, 'Gießen zweijährlich'],
+			['Gießen alle 2 Monate', {amount: 2, type: REPEAT_TYPES.Months}, 'Gießen alle 2 Monate'],
+		])('repeats "%s"', (text, expected, expectedText = 'Gießen') => {
 			const result = parse(text, de)
 			expect(result.repeats).toEqual(expected)
-			expect(result.text).toBe('Gießen')
+			expect(result.text).toBe(expectedText)
 		})
 
 		it('parses a date and a repeat together', () => {
@@ -271,12 +273,12 @@ describe('Quick add magic grammar for other languages', () => {
 			['Arroser tous les 2 jours', {amount: 2, type: REPEAT_TYPES.Days}],
 			['Arroser toutes les 3 semaines', {amount: 3, type: REPEAT_TYPES.Weeks}],
 			['Arroser chaque mois', {amount: 1, type: REPEAT_TYPES.Months}],
-			['Arroser tous les ans', {amount: 1, type: REPEAT_TYPES.Years}],
+			['Arroser tous les ans', {amount: 1, type: REPEAT_TYPES.Years}, 'Arroser tous les ans'],
 			['Arroser quotidiennement', {amount: 1, type: REPEAT_TYPES.Days}],
-		])('repeats "%s"', (text, expected) => {
+		])('repeats "%s"', (text, expected, expectedText = 'Arroser') => {
 			const result = parse(text, fr)
 			expect(result.repeats).toEqual(expected)
-			expect(result.text).toBe('Arroser')
+			expect(result.text).toBe(expectedText)
 		})
 
 		it.each([

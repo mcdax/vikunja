@@ -12,6 +12,7 @@ export interface ParsedTaskText {
 	project: string | null,
 	priority: number | null,
 	assignees: string[],
+	/** The repeat found in the text. If a task can't store it (see isStorableRepeat), its words stay in `text`. */
 	repeats: IRepeatAfter | null,
 }
 
