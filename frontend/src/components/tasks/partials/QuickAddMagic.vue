@@ -156,8 +156,12 @@ const unitNames = computed(() => UNITS
 	.map(unit => example(`grammar.units.${unit}`, () => true, value => value.split(',').at(-1)!.trim()))
 	.join('/'))
 
+// A language that writes "next monday" with {nextWeekday} does not use that keyword
+const keywords = computed(() => KEYWORDS.filter(keyword => keyword !== 'nextMonday'
+	|| !grammar.value.templates.weekday.some(template => template.includes('{nextWeekday}'))))
+
 const dateExamples = computed(() => (<{text: string, note?: string}[]>[
-	...KEYWORDS.map(keyword => ({text: example(`grammar.${keyword}`, isDateExample, firstVariant)})),
+	...keywords.value.map(keyword => ({text: example(`grammar.${keyword}`, isDateExample, firstVariant)})),
 	{text: `${example('examples.inDays', isDateExample)} [${unitNames.value}]`},
 	{text: `${example('examples.inWords', isDateExample)}, ${example('examples.inArticle', isDateExample)}`},
 	{text: example('examples.weekday', isDateExample), note: t('task.quickAddMagic.dateWeekday')},

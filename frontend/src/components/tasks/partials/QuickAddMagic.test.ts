@@ -6,6 +6,7 @@ import {queryClient} from '@/client/queryClient'
 import {accountKeys} from '@/client/queries/account'
 import {DATE_DISPLAY} from '@/constants/dateDisplay'
 import {i18n} from '@/i18n'
+import {GERMAN} from '@/modules/quickAddMagic/testFixtures/de'
 import {useAuthStore} from '@/stores/auth'
 
 import QuickAddMagic from './QuickAddMagic.vue'
@@ -79,6 +80,17 @@ describe('Quick add magic help', () => {
 		expect(text).toContain('"at 17:00" (or at 5pm)')
 		expect(text).toContain('\'every {amount} {type}\'')
 		expect(text).not.toContain('English expressions')
+	})
+
+	it('leaves out "next monday" for a language with {nextWeekday}', () => {
+		i18n.global.setLocaleMessage('de-DE', {task: {quickAddMagic: {grammar: GERMAN}}} as never)
+		i18n.global.locale.value = 'de-DE'
+		const {items} = examples()
+		i18n.global.setLocaleMessage('de-DE', {} as never)
+
+		expect(items).toContain('Heute Abend')
+		expect(items).not.toContain('Next monday')
+		expect(items).toContain('Nächste Woche')
 	})
 
 	it('writes the numeric example in the order of the date format', () => {

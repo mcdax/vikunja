@@ -14,6 +14,7 @@ const PLACEHOLDERS = {
 	amount: '{amount}',
 	unit: '{unit}',
 	weekday: '{weekday}',
+	nextWeekday: '{nextWeekday}',
 	time: '{time}',
 	timeWithMinutes: '{timeWithMinutes}',
 }

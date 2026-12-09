@@ -3,6 +3,7 @@ import {createPinia, setActivePinia} from 'pinia'
 
 import {queryClient} from '@/client/queryClient'
 import {grammarMessages} from '@/composables/useQuickAddGrammar'
+import {i18n} from '@/i18n'
 import {useAuthStore} from '@/stores/auth'
 import {REPEAT_TYPES} from '@/types/IRepeatAfter'
 
@@ -68,6 +69,18 @@ describe('Quick add magic grammar for other languages', () => {
 
 	afterEach(() => {
 		vi.useRealTimers()
+	})
+
+	it('keeps every placeholder when reading the strings through vue-i18n', () => {
+		const grammar = {
+			weekday: 'nächsten {nextWeekday}, {weekday}',
+			time: '{timeWithMinutes}, um {time} uhr',
+			in: 'in {amount} {unit}',
+		}
+		i18n.global.setLocaleMessage('de-DE', {task: {quickAddMagic: {grammar}}} as never)
+		const messages = grammarMessages('de-DE')
+		expect([messages('weekday'), messages('time'), messages('in')]).toEqual(Object.values(grammar))
+		i18n.global.setLocaleMessage('de-DE', {} as never)
 	})
 
 	it('builds exactly the English grammar from en.json', () => {
@@ -216,6 +229,18 @@ describe('Quick add magic grammar for other languages', () => {
 			expect(result.text).toBe('Gießen')
 		})
 
+		// Tuesday: a weekday after "nächsten" is never today, English "next" keeps today
+		it.each([
+			['Arzt nächsten Dienstag', [2026, 8, 11], 'Arzt'],
+			['Arzt kommenden Dienstag um 8 Uhr', [2026, 8, 11, 8, 0], 'Arzt'],
+			['Arzt nächsten Mittwoch', [2026, 8, 5], 'Arzt'],
+			['Arzt Dienstag', [2026, 8, 4], 'Arzt'],
+			['Arzt am Dienstag', [2026, 8, 4], 'Arzt'],
+			['Arzt next tuesday', [2026, 8, 4], 'Arzt'],
+		])('weekday on the same weekday: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
 		it('parses a date and a repeat together', () => {
 			const result = parse('Gießen alle 2 Wochen ab morgen um 8 Uhr', de)
 			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
@@ -247,6 +272,8 @@ describe('Quick add magic grammar for other languages', () => {
 			['Réunion demain à 9h', [2026, 8, 5, 9, 0], 'Réunion'],
 			['Réunion demain à 14', [2026, 8, 5, 14, 0], 'Réunion'],
 			['Réunion lundi prochain', [2026, 8, 10], 'Réunion'],
+			['Réunion mardi prochain', [2026, 8, 11], 'Réunion'],
+			['Réunion mardi', [2026, 8, 4], 'Réunion'],
 			['Réunion jeudi', [2026, 8, 6], 'Réunion'],
 			['Rapport dans 3 jours', [2026, 8, 7, 9, 15], 'Rapport'],
 			['Rapport dans une semaine', [2026, 8, 11, 9, 15], 'Rapport'],

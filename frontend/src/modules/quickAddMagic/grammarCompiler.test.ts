@@ -45,6 +45,16 @@ describe('compileTemplates', () => {
 		expect(new RegExp(source, 'u').exec('um 9:30')![0]).toBe('um 9:30')
 	})
 
+	it('reads {nextWeekday} like {weekday}', () => {
+		const {weekdayTemplates} = compileGrammar({
+			...ENGLISH_GRAMMAR,
+			templates: {...ENGLISH_GRAMMAR.templates, weekday: ['{nextWeekday} prochain', '{weekday}']},
+		})
+		const next = new RegExp(weekdayTemplates!, 'u').exec('tuesday prochain')!
+		expect(templateGroup(next.groups, 'nextWeekday')).toBe('tuesday')
+		expect(templateGroup(next.groups, 'weekday')).toBeUndefined()
+	})
+
 	it('needs the word to end after a template ending in a word', () => {
 		const source = compileTemplates(['{time} uhr'], {time: '[0-9]+'}, ['time'])!
 		expect(new RegExp(source, 'u').test('17 uhrwerk')).toBe(false)

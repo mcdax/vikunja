@@ -9,7 +9,7 @@ export const FRENCH: GrammarStrings = {
 	nextMonth: 'le mois prochain, mois prochain',
 	endOfMonth: 'fin du mois',
 	in: 'dans {amount} {unit}',
-	weekday: '{weekday} prochain, {weekday}',
+	weekday: '{nextWeekday} prochain, {weekday}',
 	time: 'à {time}h, à {time}',
 	every: 'tous les {amount} {unit}, toutes les {amount} {unit}, chaque {unit}, tous les {unit}, toutes les {unit}',
 	units: {
