@@ -45,6 +45,18 @@ describe('compileTemplates', () => {
 		expect(new RegExp(source, 'u').exec('um 9:30')![0]).toBe('um 9:30')
 	})
 
+	it('reads a time without a word only if the grammar has "{timeWithMinutes}" alone', () => {
+		expect(compileGrammar().bareTime).toBeNull()
+		const {bareTime, timeTemplates} = compileGrammar({
+			...ENGLISH_GRAMMAR,
+			templates: {...ENGLISH_GRAMMAR.templates, time: ['{timeWithMinutes}', 'at {time}']},
+		})
+		const bare = new RegExp(`^${bareTime}$`, 'u')
+		expect(['0:00', '9:30', '09:30', '23:59'].filter(time => bare.test(time))).toHaveLength(4)
+		expect(['24:00', '9:60', '3:1', '930', '9.30'].filter(time => bare.test(time))).toEqual([])
+		expect(new RegExp(timeTemplates!, 'u').test('14:30')).toBe(false)
+	})
+
 	it('needs the word to end after a template ending in a word', () => {
 		const source = compileTemplates(['{time} uhr'], {time: '[0-9]+'}, ['time'])!
 		expect(new RegExp(source, 'u').test('17 uhrwerk')).toBe(false)

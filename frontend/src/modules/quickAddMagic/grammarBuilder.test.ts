@@ -109,6 +109,13 @@ describe('Quick add magic grammar for other languages', () => {
 		expectNothing('Buy 2 apples for 3 days', grammar)
 	})
 
+	it('keeps "{timeWithMinutes}" alone, for a time right after a date', () => {
+		const grammar = buildQuickAddGrammar('pl-PL', messagesFrom({time: '{timeWithMinutes}, {time}'}))
+		expect(grammar.templates.time).toEqual(['{timeWithMinutes}', ...ENGLISH_GRAMMAR.templates.time])
+		expectDate('Call tomorrow 14:30', grammar, [2026, 8, 5, 14, 30], 'Call')
+		expectNothing('Chapter 14:30', grammar)
+	})
+
 	describe('grammarFromIntl', () => {
 		it('reads long month and weekday names', () => {
 			const {months, weekdays} = grammarFromIntl('de-DE')
@@ -240,6 +247,8 @@ describe('Quick add magic grammar for other languages', () => {
 			['Abgabe bis 18 Uhr Mathe', [2026, 8, 4, 18, 0], 'Abgabe Mathe'],
 			['Abgabe Freitag bis 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
 			['Abgabe bis Freitag 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+			['Sport morgen ab 14:30', [2026, 8, 5, 14, 30], 'Sport'],
+			['Abgabe morgen bis 9:30 am Empfang', [2026, 8, 5, 9, 30], 'Abgabe  am Empfang'],
 			// Only a whole word right before the time
 			['Grab 18 Uhr pflegen', [2026, 8, 4, 18, 0], 'Grab pflegen'],
 			['Abgabe bis um 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe bis'],
@@ -260,6 +269,50 @@ describe('Quick add magic grammar for other languages', () => {
 			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
 			expect(result.date?.slice(0, 3)).toEqual([2026, 8, 10])
 			expect(result.text).toBe('Gießen')
+		})
+
+		it.each([
+			['Termin morgen 14:30', [2026, 8, 5, 14, 30], 'Termin'],
+			['Termin Freitag 17:30', [2026, 8, 7, 17, 30], 'Termin'],
+			['Termin am Freitag 8:05', [2026, 8, 7, 8, 5], 'Termin'],
+			['Termin 24.12.2026 14:30', [2026, 12, 24, 14, 30], 'Termin'],
+			['Termin 24.12.2026 14:30 Zahnarzt', [2026, 12, 24, 14, 30], 'Termin  Zahnarzt'],
+			['Termin 5. September 8:15', [2026, 9, 5, 8, 15], 'Termin'],
+			['Termin in 3 Tagen 0:00', [2026, 8, 7, 0, 0], 'Termin'],
+			['Treffen morgen 14:30 am Bahnhof', [2026, 8, 5, 14, 30], 'Treffen  am Bahnhof'],
+			// "am" before noon is the same time as English a.m.
+			['Treffen morgen 9:30 am Bahnhof', [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof'],
+			['Treffen Freitag 10:00 am Flughafen', [2026, 8, 7, 10, 0], 'Treffen  am Flughafen'],
+			['Treffen morgen 0:30 am Bahnhof', [2026, 8, 5, 0, 30], 'Treffen  am Bahnhof'],
+			// German lists "am" as a preposition, so it is no English a.m. after a time without a word
+			['Treffen morgen 12:30 am Bahnhof', [2026, 8, 5, 12, 30], 'Treffen  am Bahnhof'],
+			['Treffen morgen 12:00 am Bahnhof', [2026, 8, 5, 12, 0], 'Treffen  am Bahnhof'],
+			// English p.m. is another time
+			['Call morgen 5:30 pm', [2026, 8, 5], 'Call  5:30 pm'],
+			['Call morgen 12:30 PM', [2026, 8, 5], 'Call  12:30 PM'],
+			['Spiel morgen 3:1', [2026, 8, 5], 'Spiel  3:1'],
+			['Spiel morgen 25:00', [2026, 8, 5], 'Spiel  25:00'],
+			['Spiel morgen 14:3', [2026, 8, 5], 'Spiel  14:3'],
+			['Zug morgen 14:30:15', [2026, 8, 5], 'Zug  14:30:15'],
+			// The time has to follow the date
+			['14:30 Termin morgen', [2026, 8, 5], '14:30 Termin'],
+		])('time without a word after a date: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it('reads "12:30 am" as English when the language has no preposition "am"', () => {
+			const withoutAm = buildQuickAddGrammar('de-DE', messagesFrom({...GERMAN, datePrepositions: 'bis, ab, bis zum'}))
+			expectDate('Treffen morgen 12:30 am Bahnhof', withoutAm, [2026, 8, 5], 'Treffen  12:30 am Bahnhof')
+			expectDate('Treffen morgen 9:30 am Bahnhof', withoutAm, [2026, 8, 5, 9, 30], 'Treffen  am Bahnhof')
+		})
+
+		it.each([
+			'Kapitel 14:30 lesen',
+			'Treffen 12:30 am Bahnhof',
+			'Ergebnis 3:1 eintragen',
+			'Version 2.0 testen',
+		])('reads no time without a date in "%s"', text => {
+			expectNothing(text, de)
 		})
 
 		it('parses a date and a repeat together', () => {
@@ -376,6 +429,8 @@ describe('Quick add magic grammar for other languages', () => {
 			'next weekend',
 			'Lorem Ipsum todays',
 			'2nd Floor tomorrow',
+			'Call tomorrow at 12:30 am',
+			'Call tomorrow at 12 am',
 			'Stop by at 5pm',
 			'Pay rent by friday at 5pm',
 		])('"%s" parses the same as with English only', text => {

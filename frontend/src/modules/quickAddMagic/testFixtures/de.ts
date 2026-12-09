@@ -14,7 +14,7 @@ export const GERMAN: GrammarStrings = {
 	endOfMonth: 'Monatsende, Ende des Monats, zum Monatsende',
 	in: 'in {amount} {unit}',
 	weekday: 'nächsten {weekday}, kommenden {weekday}, am {weekday}, {weekday}',
-	time: 'um {time} Uhr, {time} Uhr, um {timeWithMinutes}',
+	time: 'um {time} Uhr, {time} Uhr, um {timeWithMinutes}, {timeWithMinutes}',
 	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}',
 	units: {
 		minute: 'Minute, Minuten',
