@@ -4,6 +4,7 @@ import {replaceAll} from '@/helpers/replaceAll'
 import type {QuickAddGrammar, QuickAddKeyword} from './grammar'
 import {
 	compileGrammar,
+	escapeRegExp,
 	parseAmount,
 	templateGroup,
 	WORD_END,
@@ -134,7 +135,8 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 	parsed = getDateFromText(text, now, grammar)
 
 	if (parsed.date === null) {
-		const time = addTimeToDate(text, new Date(now), parsed.foundText, compiled)
+		// Only a time, no date
+		const time = addTimeToDate(text, new Date(now), parsed.foundText, compiled, false, false)
 
 		if (time.date !== null && +now !== +time.date) {
 			return time
@@ -149,14 +151,55 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 	return addTimeToDate(text, parsed.date, parsed.foundText, compiled, true)
 }
 
+// "bis Freitag": the preposition right before the date goes with it
+function removePreposition(text: string, date: string, grammar: CompiledQuickAddGrammar): string {
+	return date === ''
+		? text
+		: text.replace(new RegExp(`(^| )${grammar.datePrepositions} (?=${escapeRegExp(date)}${WORD_END})`, 'iu'), '$1')
+}
+
+/**
+ * "bis 18 Uhr": the preposition right before a time goes with it. Only for a time written without a
+ * word before it, so English "by at 5pm" keeps "by".
+ */
+function removeTimePreposition(text: string, time: string, grammar: CompiledQuickAddGrammar): string {
+	const found = time.trim()
+	return /^[0-9]/.test(found)
+		? text.replace(new RegExp(`(?:^| )${grammar.datePrepositions}(?= +${escapeRegExp(found)})`, 'iu'), '')
+		: text
+}
+
+function readTime(results: RegExpExecArray, grammar: CompiledQuickAddGrammar): {hours: number, minutes: number} {
+	const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
+	const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
+	const parts = time.split(':')
+	let hours = parseInt(parts[0])
+	let minutes = 0
+	if (ampm !== undefined && grammar.grammar.pm.includes(ampm)) {
+		if (hours !== 12) {
+			hours += 12
+		}
+	} else if (ampm !== undefined && grammar.grammar.am.includes(ampm) && hours === 12) {
+		hours = 0
+	}
+	if (parts.length > 1) {
+		minutes = parseInt(parts[1])
+	}
+	return {hours, minutes}
+}
+
 const addTimeToDate = (
 	text: string,
 	date: Date,
 	previousMatch: string | null,
 	grammar: CompiledQuickAddGrammar,
 	useDefaultTime = false,
+	isDate = true,
 ): dateParseResult => {
 	previousMatch = previousMatch?.trim() || ''
+	if (isDate) {
+		text = removePreposition(text, previousMatch, grammar)
+	}
 	text = replaceAll(text, previousMatch, '')
 	if (previousMatch === null) {
 		return {
@@ -167,27 +210,9 @@ const addTimeToDate = (
 
 	const results = grammar.timeTemplates === null ? null : new RegExp(` ${grammar.timeTemplates}`, 'iu').exec(text)
 
-	if (results !== null) {
-		const time = templateGroup(results.groups, 'time') ?? templateGroup(results.groups, 'timeWithMinutes')!
-		const ampm = templateGroup(results.groups, 'ampm')?.toLowerCase()
-		const parts = time.split(':')
-		let hours = parseInt(parts[0])
-		let minutes = 0
-		if (ampm !== undefined && grammar.grammar.pm.includes(ampm)) {
-			if (hours !== 12) {
-				hours += 12
-			}
-		} else if (ampm !== undefined && grammar.grammar.am.includes(ampm) && hours === 12) {
-			hours = 0
-		}
-		if (parts.length > 1) {
-			minutes = parseInt(parts[1])
-		}
-
-		date.setHours(hours)
-		date.setMinutes(minutes)
-		date.setSeconds(0)
-		date.setMilliseconds(0)
+	const time = results !== null ? readTime(results, grammar) : null
+	if (time !== null) {
+		date.setHours(time.hours, time.minutes, 0, 0)
 	} else if (useDefaultTime) {
 		// Only a configured default applies, otherwise the time stays as parsed
 		const defaultTime = getUserDefaultTimeParts()
@@ -197,6 +222,9 @@ const addTimeToDate = (
 	}
 
 	const replace = results !== null ? results[0] : previousMatch
+	if (time !== null) {
+		text = removeTimePreposition(text, replace, grammar)
+	}
 	return {
 		newText: replaceAll(text, replace, '').trim(),
 		date,

@@ -1537,6 +1537,7 @@
           "november": "november, nov",
           "december": "december, dec"
         },
+        "datePrepositions": "on, by",
         "ignore": "good morning"
       }
     }

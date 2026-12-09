@@ -104,4 +104,14 @@ describe('Quick add magic, pinned behaviour', () => {
 	])('repeats: "%s"', (text, expected) => {
 		expect(parseTaskText(text, undefined, new Date(NOW)).repeats).toEqual(expected)
 	})
+
+	it.each([
+		['Call mom on friday', 'Call mom'],
+		['Pay rent by jan 27', 'Pay rent'],
+		['Pay rent By Tomorrow at 5pm', 'Pay rent'],
+		['Turn on lights tomorrow', 'Turn on lights'],
+		['Stand by', 'Stand by'],
+	])('removes "on" and "by" right before a date: "%s"', (text, expected) => {
+		expect(parseTaskText(text, undefined, new Date(NOW)).text).toBe(expected)
+	})
 })

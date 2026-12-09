@@ -47,5 +47,6 @@ export const GERMAN: GrammarStrings = {
 	yearly: 'jährlich',
 	halfYearly: 'halbjährlich',
 	everyTwoYears: 'zweijährlich',
+	datePrepositions: 'am, bis, ab, bis zum',
 	ignore: 'guten Morgen, am Morgen, heute Morgen, jeden Morgen, schönen Morgen',
 }

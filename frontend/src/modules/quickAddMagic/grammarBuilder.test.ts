@@ -216,11 +216,57 @@ describe('Quick add magic grammar for other languages', () => {
 			expect(result.text).toBe('Gießen')
 		})
 
+		it.each([
+			['Abgabe bis Freitag', [2026, 8, 7], 'Abgabe'],
+			['Rechnung bis morgen', [2026, 8, 5], 'Rechnung'],
+			['Ab morgen Sport', [2026, 8, 5], 'Sport'],
+			['Feier am 24.12.2026 um 18 Uhr', [2026, 12, 24, 18, 0], 'Feier'],
+			['Zahlen am 5.', [2026, 8, 5], 'Zahlen'],
+			['Urlaub ab 5. September', [2026, 9, 5], 'Urlaub'],
+			['Bericht bis zum 24.12.2026', [2026, 12, 24], 'Bericht'],
+			['Bericht bis zum Monatsende', [2026, 8, 31], 'Bericht'],
+			['Bericht bis in 3 Tagen', [2026, 8, 7, 9, 15], 'Bericht'],
+			['Treffen am Bahnhof morgen', [2026, 8, 5], 'Treffen am Bahnhof'],
+			['Grab morgen pflegen', [2026, 8, 5], 'Grab  pflegen'],
+			['Abo bis Freitag kündigen', [2026, 8, 7], 'Abo  kündigen'],
+		])('preposition before a date: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it.each([
+			['Abgabe bis 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe'],
+			['Treffen ab 8 Uhr', [2026, 8, 4, 8, 0], 'Treffen'],
+			['Ab 18 Uhr Sport', [2026, 8, 4, 18, 0], 'Sport'],
+			['Abgabe bis 18 Uhr Mathe', [2026, 8, 4, 18, 0], 'Abgabe Mathe'],
+			['Abgabe Freitag bis 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+			['Abgabe bis Freitag 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+			// Only a whole word right before the time
+			['Grab 18 Uhr pflegen', [2026, 8, 4, 18, 0], 'Grab pflegen'],
+			['Abgabe bis um 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe bis'],
+		])('preposition before a time: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it.each([
+			'Preis bis 10 Euro senken',
+			'Zug ab 14:30',
+			'Abo bis 18 kündigen',
+		])('keeps a preposition without a time in "%s"', text => {
+			expectNothing(text, de)
+		})
+
+		it('removes the preposition with a repeat and a date', () => {
+			const result = parse('Gießen alle 2 Wochen ab Montag', de)
+			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
+			expect(result.date?.slice(0, 3)).toEqual([2026, 8, 10])
+			expect(result.text).toBe('Gießen')
+		})
+
 		it('parses a date and a repeat together', () => {
 			const result = parse('Gießen alle 2 Wochen ab morgen um 8 Uhr', de)
 			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
 			expect(result.date).toEqual([2026, 8, 5, 8, 0])
-			expect(result.text).toBe('Gießen ab')
+			expect(result.text).toBe('Gießen')
 		})
 
 		it.each([
@@ -258,6 +304,7 @@ describe('Quick add magic grammar for other languages', () => {
 			['Rapport la semaine prochaine', [2026, 8, 11], 'Rapport'],
 			['Rapport fin du mois', [2026, 8, 31], 'Rapport'],
 			['Rapport 1er à 8h', [2026, 9, 1, 8, 0], 'Rapport'],
+			['Rapport pour le 17 février', [2027, 2, 17], 'Rapport'],
 		])('"%s"', (text, expected, expectedText) => {
 			expectDate(text, fr, expected, expectedText)
 		})
@@ -329,6 +376,8 @@ describe('Quick add magic grammar for other languages', () => {
 			'next weekend',
 			'Lorem Ipsum todays',
 			'2nd Floor tomorrow',
+			'Stop by at 5pm',
+			'Pay rent by friday at 5pm',
 		])('"%s" parses the same as with English only', text => {
 			const english = parse(text)
 			// Only the order of "9/11" is meant to change with the language
