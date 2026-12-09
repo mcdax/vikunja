@@ -69,39 +69,32 @@
 						{{ $t('task.quickAddMagic.date') }}
 					</p>
 					<ul>
-						<!-- Not localized because these only work in english -->
-						<li>Today</li>
-						<li>Tonight</li>
-						<li>Tomorrow</li>
-						<li>Next monday</li>
-						<li>This weekend</li>
-						<li>Later this week</li>
-						<li>Later next week</li>
-						<li>Next week</li>
-						<li>Next month</li>
-						<li>End of month</li>
-						<li>In 5 days [minutes/hours/weeks/months/years]</li>
-						<li>In two weeks, in a month</li>
-						<li>Tuesday ({{ $t('task.quickAddMagic.dateWeekday') }})</li>
-						<li>02/17/2021</li>
-						<li>2021-02-17</li>
-						<li>17.02.2021</li>
-						<li>Feb 17 ({{ $t('task.quickAddMagic.dateCurrentYear') }})</li>
-						<li>17th ({{ $t('task.quickAddMagic.dateNth', {day: '17'}) }})</li>
+						<li
+							v-for="dateExample in dateExamples"
+							:key="dateExample.text"
+						>
+							{{ dateExample.text }}<template v-if="dateExample.note">
+								({{ dateExample.note }})
+							</template>
+						</li>
 					</ul>
-					<p>{{ $t('task.quickAddMagic.dateTime', {time: 'at 17:00', timePM: '5pm'}) }}</p>
+					<p>{{ $t('task.quickAddMagic.dateTime', timeExamples) }}</p>
 
 					<h3>{{ $t('task.quickAddMagic.repeats') }}</h3>
-					<p>{{ $t('task.quickAddMagic.repeatsDescription', {suffix: 'every {amount} {type}'}) }}</p>
+					<p>{{ $t('task.quickAddMagic.repeatsDescription', {suffix: repeatSuffix}) }}</p>
 					<p>{{ $t('misc.forExample') }}</p>
 					<ul>
-						<!-- Not localized because these only work in english -->
-						<li>Every day</li>
-						<li>Every 3 days</li>
-						<li>Every week</li>
-						<li>Every 2 weeks</li>
-						<li>Every month</li>
+						<li
+							v-for="repeatExample in repeatExamples"
+							:key="repeatExample"
+						>
+							{{ repeatExample }}
+						</li>
 					</ul>
+					<p v-if="locale !== DEFAULT_LANGUAGE">
+						{{ $t('task.quickAddMagic.englishAlwaysWorks') }}
+					</p>
+					<p>{{ $t('task.quickAddMagic.quotes') }}</p>
 				</Card>
 			</Modal>
 		</template>
@@ -110,12 +103,24 @@
 
 <script setup lang="ts">
 import {ref, computed} from 'vue'
+import {useI18n} from 'vue-i18n'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 
+import {DEFAULT_LANGUAGE} from '@/i18n'
 import {PREFIXES} from '@/modules/quickAddMagic'
+import {KEYWORDS, UNITS} from '@/modules/quickAddMagic/grammar'
+import {
+	capitalize,
+	firstVariant,
+	isDateExample,
+	isRepeatExample,
+	isTimeExample,
+	pickExample,
+} from '@/modules/quickAddMagic/helpExamples'
 import {useAuthStore} from '@/stores/auth'
 import {useQuickAddMode} from '@/composables/useQuickAddMode'
+import {useQuickAddGrammar} from '@/composables/useQuickAddGrammar'
 
 defineProps<{
 	highlightHintIcon?: boolean,
@@ -133,6 +138,50 @@ const visible = ref(false)
 const mode = computed(() => authStore.settings.frontend_settings.quick_add_magic_mode)
 
 const prefixes = computed(() => PREFIXES[mode.value])
+
+const {t, te, locale} = useI18n({useScope: 'global'})
+const grammar = useQuickAddGrammar()
+
+type Validator = (example: string, grammar: ReturnType<typeof useQuickAddGrammar>['value']) => boolean
+
+function example(key: string, isValid: Validator, read: (value: string) => string = value => value): string {
+	const path = `task.quickAddMagic.${key}`
+	const english = read(t(path, {}, {locale: DEFAULT_LANGUAGE}))
+	const localized = te(path, locale.value) ? read(t(path)) : undefined
+	return pickExample(localized, english, value => isValid(value, grammar.value))
+}
+
+const unitNames = computed(() => UNITS
+	.filter(unit => unit !== 'day')
+	.map(unit => example(`grammar.units.${unit}`, () => true, value => value.split(',').at(-1)!.trim()))
+	.join('/'))
+
+const dateExamples = computed(() => (<{text: string, note?: string}[]>[
+	...KEYWORDS.map(keyword => ({text: example(`grammar.${keyword}`, isDateExample, firstVariant)})),
+	{text: `${example('examples.inDays', isDateExample)} [${unitNames.value}]`},
+	{text: `${example('examples.inWords', isDateExample)}, ${example('examples.inArticle', isDateExample)}`},
+	{text: example('examples.weekday', isDateExample), note: t('task.quickAddMagic.dateWeekday')},
+	{text: '02/17/2021'},
+	{text: '2021-02-17'},
+	{text: '17.02.2021'},
+	{text: example('examples.dayMonth', isDateExample), note: t('task.quickAddMagic.dateCurrentYear')},
+	{text: example('examples.ordinal', isDateExample), note: t('task.quickAddMagic.dateNth', {day: '17'})},
+]).map(({text, note}) => ({text: capitalize(text), note})))
+
+const timeExamples = computed(() => ({
+	time: example('examples.time', isTimeExample),
+	timePM: example('examples.timePM', isTimeExample),
+}))
+
+const repeatSuffix = computed(() => t('task.quickAddMagic.examples.every', {amount: '{amount}', type: '{type}'}))
+
+const repeatExamples = computed(() => [
+	'everyDay',
+	'everyDays',
+	'everyWeek',
+	'everyWeeks',
+	'everyMonth',
+].map(key => capitalize(example(`examples.${key}`, isRepeatExample))))
 
 function open() {
 	visible.value = true

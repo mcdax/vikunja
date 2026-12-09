@@ -15,6 +15,7 @@ import {
 	mergeGrammars,
 	splitVariants,
 } from './grammarBuilder'
+import {isDateExample, isRepeatExample, isTimeExample, pickExample} from './helpExamples'
 import {GERMAN} from './testFixtures/de'
 import {FRENCH} from './testFixtures/fr'
 import {messagesFrom} from './testFixtures/grammarMessages'
@@ -330,6 +331,22 @@ describe('Quick add magic grammar for other languages', () => {
 			const english = parse(text)
 			expect(parse(text, de)).toEqual(english)
 			expect(parse(text, fr)).toEqual(english)
+		})
+	})
+
+	describe('help examples', () => {
+		it('accepts examples the grammar understands completely', () => {
+			expect(isDateExample('nächsten Montag', de)).toBe(true)
+			expect(isDateExample('in zwei Wochen', de)).toBe(true)
+			expect(isTimeExample('um 17:00 Uhr', de)).toBe(true)
+			expect(isRepeatExample('alle 2 Wochen', de)).toBe(true)
+		})
+
+		it('falls back to English for examples the grammar does not understand', () => {
+			expect(pickExample('übermorgen', 'tomorrow', example => isDateExample(example, de))).toBe('tomorrow')
+			expect(pickExample('in zwei Wochen bitte', 'in two weeks', example => isDateExample(example, de))).toBe('in two weeks')
+			expect(pickExample('alle zwei', 'every week', example => isRepeatExample(example, de))).toBe('every week')
+			expect(pickExample(undefined, 'at 5pm', example => isTimeExample(example, de))).toBe('at 5pm')
 		})
 	})
 })
