@@ -104,4 +104,24 @@ describe('Quick add magic, pinned behaviour', () => {
 	])('repeats: "%s"', (text, expected) => {
 		expect(parseTaskText(text, undefined, new Date(NOW)).repeats).toEqual(expected)
 	})
+
+	// A weekday after "every" repeats weekly and starts on that weekday, today if it is today
+	it.each([
+		['Take out trash every friday', [2026, 8, 7, 9, 15], 'Take out trash'],
+		['Take out trash Every Friday at 7am', [2026, 8, 7, 7, 0], 'Take out trash'],
+		['every sunday water plants', [2026, 8, 9, 9, 15], 'water plants'],
+		['Take out trash each tuesday', [2026, 8, 4, 9, 15], 'Take out trash'],
+	])('weekly repeats on a weekday: "%s"', (text, expectedDate, expectedText) => {
+		const result = parseTaskText(text, undefined, new Date(NOW))
+		expect(result.repeats).toEqual({amount: 1, type: REPEAT_TYPES.Weeks})
+		expect(dateOf(text)).toEqual(expectedDate)
+		expect(result.text).toBe(expectedText)
+	})
+
+	it.each([
+		'Read every tuesdays',
+		'Fix everyday monday bug',
+	])('no weekly repeat in "%s"', text => {
+		expect(parseTaskText(text, undefined, new Date(NOW)).repeats).toBeNull()
+	})
 })

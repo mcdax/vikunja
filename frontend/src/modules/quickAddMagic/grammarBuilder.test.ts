@@ -216,6 +216,15 @@ describe('Quick add magic grammar for other languages', () => {
 			expect(result.text).toBe('Gießen')
 		})
 
+		it.each([
+			['Müll rausbringen jeden Dienstag um 7 Uhr', [2026, 8, 4, 7, 0], 'Müll rausbringen'],
+			['Müll rausbringen jeden Freitag', [2026, 8, 7], 'Müll rausbringen'],
+			['Jeden Sonntag Blumen gießen', [2026, 8, 9], 'Blumen gießen'],
+		])('repeats weekly on a weekday: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+			expect(parse(text, de).repeats).toEqual({amount: 1, type: REPEAT_TYPES.Weeks})
+		})
+
 		it('parses a date and a repeat together', () => {
 			const result = parse('Gießen alle 2 Wochen ab morgen um 8 Uhr', de)
 			expect(result.repeats).toEqual({amount: 2, type: REPEAT_TYPES.Weeks})
@@ -231,6 +240,7 @@ describe('Quick add magic grammar for other languages', () => {
 			'binnen 5 Tagen',
 			'Kapitel 17 Uhrwerk lesen',
 			'jeden Tagesordnungspunkt prüfen',
+			'Jeden Montagsbericht lesen',
 			'Preis um 10 Euro senken',
 			'Wöchentlicher Bericht',
 			'Heutige Aufgaben',
@@ -268,6 +278,7 @@ describe('Quick add magic grammar for other languages', () => {
 			['Arroser chaque mois', {amount: 1, type: REPEAT_TYPES.Months}],
 			['Arroser tous les ans', {amount: 1, type: REPEAT_TYPES.Years}],
 			['Arroser quotidiennement', {amount: 1, type: REPEAT_TYPES.Days}],
+			['Arroser chaque mardi', {amount: 1, type: REPEAT_TYPES.Weeks}],
 		])('repeats "%s"', (text, expected) => {
 			const result = parse(text, fr)
 			expect(result.repeats).toEqual(expected)

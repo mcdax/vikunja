@@ -1480,7 +1480,7 @@
         "in": "in {amount} {unit}",
         "weekday": "next {weekday}, {weekday}",
         "time": "at {time}",
-        "every": "every {amount} {unit}, every {unit}, each {amount} {unit}, each {unit}",
+        "every": "every {amount} {unit}, every {unit}, every {weekday}, each {amount} {unit}, each {unit}, each {weekday}",
         "units": {
           "minute": "minute, minutes",
           "hour": "hour, hours",

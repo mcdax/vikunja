@@ -11,7 +11,7 @@ export const FRENCH: GrammarStrings = {
 	in: 'dans {amount} {unit}',
 	weekday: '{weekday} prochain, {weekday}',
 	time: 'à {time}h, à {time}',
-	every: 'tous les {amount} {unit}, toutes les {amount} {unit}, chaque {unit}, tous les {unit}, toutes les {unit}',
+	every: 'tous les {amount} {unit}, toutes les {amount} {unit}, chaque {unit}, tous les {unit}, toutes les {unit}, chaque {weekday}',
 	units: {
 		minute: 'minute, minutes',
 		hour: 'heure, heures',

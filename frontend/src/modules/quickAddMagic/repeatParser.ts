@@ -39,10 +39,11 @@ export const getRepeats = (text: string, grammar?: QuickAddGrammar): repeatParse
 		: compiled.repeatWordIndex.get(results.groups!.word.toLowerCase())
 	const amountText = templateGroup(results.groups, 'amount')
 	const unit = compiled.unitIndex.get(templateGroup(results.groups, 'unit')?.toLowerCase() ?? '')
+	const weekday = templateGroup(results.groups, 'weekday')
 	const {amount, type} = word === undefined
 		? {
 			amount: amountText === undefined ? 1 : parseAmount(amountText, compiled),
-			type: UNIT_REPEAT_TYPES[unit ?? 'hour'],
+			type: weekday === undefined ? UNIT_REPEAT_TYPES[unit ?? 'hour'] : REPEAT_TYPES.Weeks,
 		}
 		: REPEAT_WORD_INTERVALS[word]
 
@@ -51,8 +52,10 @@ export const getRepeats = (text: string, grammar?: QuickAddGrammar): repeatParse
 		matchedText = matchedText.substring(0, matchedText.length - 1)
 	}
 
+	// "every tuesday" leaves "tuesday" for the date parser, so the task starts on the next tuesday
+	const kept = weekday === undefined ? '' : results[1] + weekday
 	return {
-		textWithoutMatched: text.slice(0, results.index) + text.slice(results.index + matchedText.length),
+		textWithoutMatched: text.slice(0, results.index) + kept + text.slice(results.index + matchedText.length),
 		repeats: {
 			amount,
 			type,

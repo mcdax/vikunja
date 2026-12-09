@@ -181,7 +181,8 @@ function compile(grammar: QuickAddGrammar): CompiledQuickAddGrammar {
 		everyTemplates: compileTemplates(grammar.templates.every, {
 			amount: `[0-9]+|${numbers}`,
 			unit: repeatUnits,
-		}, ['unit']),
+			weekday: weekdays,
+		}, [['unit', 'weekday']]),
 		timeLeadIns: `(?:${[...leadIns, '@ '].join('|')})`,
 	}
 }

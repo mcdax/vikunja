@@ -15,7 +15,7 @@ export const GERMAN: GrammarStrings = {
 	in: 'in {amount} {unit}',
 	weekday: 'nächsten {weekday}, kommenden {weekday}, am {weekday}, {weekday}',
 	time: 'um {time} Uhr, {time} Uhr, um {timeWithMinutes}',
-	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}',
+	every: 'alle {amount} {unit}, jeden {unit}, jede {unit}, jedes {unit}, jeden {weekday}',
 	units: {
 		minute: 'Minute, Minuten',
 		hour: 'Stunde, Stunden',
