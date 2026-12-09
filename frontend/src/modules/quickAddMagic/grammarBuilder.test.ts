@@ -271,8 +271,28 @@ describe('Quick add magic grammar for other languages', () => {
 			expectDate(text, de, expected, expectedText)
 		})
 
-		it('keeps a preposition before a time only', () => {
-			expectDate('Treffen ab 8 Uhr', de, [2026, 8, 4, 8, 0], 'Treffen ab')
+		it.each([
+			['Abgabe bis 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe'],
+			['Treffen ab 8 Uhr', [2026, 8, 4, 8, 0], 'Treffen'],
+			['Ab 18 Uhr Sport', [2026, 8, 4, 18, 0], 'Sport'],
+			['Abgabe bis 18 Uhr Mathe', [2026, 8, 4, 18, 0], 'Abgabe Mathe'],
+			['Abgabe Freitag bis 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+			['Abgabe bis Freitag 12 Uhr', [2026, 8, 7, 12, 0], 'Abgabe'],
+			['Sport morgen ab 14:30', [2026, 8, 5, 14, 30], 'Sport'],
+			['Abgabe morgen bis 9:30 am Empfang', [2026, 8, 5, 9, 30], 'Abgabe  am Empfang'],
+			// Only a whole word right before the time
+			['Grab 18 Uhr pflegen', [2026, 8, 4, 18, 0], 'Grab pflegen'],
+			['Abgabe bis um 18 Uhr', [2026, 8, 4, 18, 0], 'Abgabe bis'],
+		])('preposition before a time: "%s"', (text, expected, expectedText) => {
+			expectDate(text, de, expected, expectedText)
+		})
+
+		it.each([
+			'Preis bis 10 Euro senken',
+			'Zug ab 14:30',
+			'Abo bis 18 kündigen',
+		])('keeps a preposition without a time in "%s"', text => {
+			expectNothing(text, de)
 		})
 
 		it('removes the preposition with a repeat and a date', () => {
@@ -460,6 +480,8 @@ describe('Quick add magic grammar for other languages', () => {
 			'2nd Floor tomorrow',
 			'Call tomorrow at 12:30 am',
 			'Call tomorrow at 12 am',
+			'Stop by at 5pm',
+			'Pay rent by friday at 5pm',
 		])('"%s" parses the same as with English only', text => {
 			const english = parse(text)
 			// Only the order of "9/11" is meant to change with the language

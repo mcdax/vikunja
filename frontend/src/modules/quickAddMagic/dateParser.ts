@@ -158,17 +158,18 @@ export const parseDate = (text: string, now: Date = new Date(), grammar?: QuickA
 }
 
 /**
- * A time without any word right after the date: "morgen 14:30". A following am/pm may be English
- * ("5:30 pm") or a word of the language (German "12:30 am Bahnhof"). Only the language's own
- * template reads a time without a word, English has none. So when the language lists the word as a
- * preposition, it is that word and stays in the text. Otherwise "am" before noon is the same time
- * either way and is read, other times up to 12:59 are not.
+ * A time without any word right after the date: "morgen 14:30", also after a preposition
+ * ("morgen ab 14:30"). A following am/pm may be English ("5:30 pm") or a word of the language
+ * (German "12:30 am Bahnhof"). Only the language's own template reads a time without a word,
+ * English has none. So when the language lists the word as a preposition, it is that word and
+ * stays in the text. Otherwise "am" before noon is the same time either way and is read, other
+ * times up to 12:59 are not.
  */
 function findBareTime(text: string, date: string, grammar: CompiledQuickAddGrammar) {
 	if (grammar.bareTime === null || date === '') {
 		return null
 	}
-	const result = new RegExp(`(?:^| )${escapeRegExp(date)} +(?<time>${grammar.bareTime})(?: +(?<ampm>${grammar.ampm})${WORD_END})?`, 'iu').exec(text)
+	const result = new RegExp(`(?:^| )${escapeRegExp(date)} +(?:${grammar.datePrepositions} +)?(?<time>${grammar.bareTime})(?: +(?<ampm>${grammar.ampm})${WORD_END})?`, 'iu').exec(text)
 	if (result === null) {
 		return null
 	}
@@ -187,6 +188,17 @@ function removePreposition(text: string, date: string, grammar: CompiledQuickAdd
 	return date === ''
 		? text
 		: text.replace(new RegExp(`(^| )${grammar.datePrepositions} (?=${escapeRegExp(date)}${WORD_END})`, 'iu'), '$1')
+}
+
+/**
+ * "bis 18 Uhr": the preposition right before a time goes with it. Only for a time written without a
+ * word before it, so English "by at 5pm" keeps "by".
+ */
+function removeTimePreposition(text: string, time: string, grammar: CompiledQuickAddGrammar): string {
+	const found = time.trim()
+	return /^[0-9]/.test(found)
+		? text.replace(new RegExp(`(?:^| )${grammar.datePrepositions}(?= +${escapeRegExp(found)})`, 'iu'), '')
+		: text
 }
 
 function readTime(results: RegExpExecArray, grammar: CompiledQuickAddGrammar): {hours: number, minutes: number} {
@@ -245,6 +257,9 @@ const addTimeToDate = (
 	const replace = results !== null
 		? results[0]
 		: bareTime === null ? previousMatch : ` ${bareTime.text}`
+	if (time !== null) {
+		text = removeTimePreposition(text, replace, grammar)
+	}
 	return {
 		newText: replaceAll(text, replace, '').trim(),
 		date,
